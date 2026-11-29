@@ -8,6 +8,7 @@
 - **CLI 本地快速检索与原生 stdio MCP**：`sag` 新增 `--fast` / `--mode`（本地 FTS5 零模型检索）与 `--hops` 跳数控制；新增 `sag mcp --stdio` 本地接入命令及 MCP `match` 工具。
 - **代码符号检索与精准切片**：代码文件按函数、结构体、类与模块声明切片并保留符号标题，同时索引驼峰、下划线子词与相对路径。
 - **PDF 按页选择性 OCR 与决策结果缓存**：混合 PDF 仅对需要 OCR 的页面抽取子集并回拼；重复决策检索按索引版本与鉴权配置缓存结果，并支持可配置的 Hop-0 早停阈值。
+- **CHM 帮助文档**：`.chm` 文件直接加入即可搜索和问答，默认开启，无需先转换成 EPUB 或下载组件。目录层级保留为文档标题，没有目录的 CHM 按首页和链接顺序整理；支持 GBK、Big5 等旧编码，插图暂只保留替代文字。
 
 ### English
 
@@ -17,6 +18,7 @@
 - **Fast local CLI search and stdio MCP**: Added `--fast` / `--mode` (local FTS5 search without a decision model) and `--hops` hop control to `sag`, along with `sag mcp --stdio` and the MCP `match` tool.
 - **Code-aware tokenization and symbol headings**: Source files are chunked along function, struct, class, and module declarations with symbol headings, alongside camelCase/snake_case sub-tokens and relative-path titles.
 - **Selective per-page PDF OCR splicing and decision cache**: Mixed PDFs send only OCR-needed pages and splice results back into page markers; repeated decision searches cache results per index version and credential config with optional Hop-0 early exit.
+- **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
 
 ## 0.4.7
 

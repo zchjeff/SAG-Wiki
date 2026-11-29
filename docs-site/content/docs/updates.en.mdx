@@ -7,7 +7,7 @@ description: "Major features and improvements by version."
 
 Major changes by version. See the feature guides for instructions and the [Installation page](/en/docs/installation) for downloads.
 
-<span data-docs-changelog-sha="f63e4b6b5167a1773d8802dc9aada9390ccd80abdc5558fb232bd9e51576b5d1" aria-hidden="true" />
+<span data-docs-changelog-sha="bc861f357518c556e4b0efd5ab8fd92def98490c4f2262de40a66cd8ad6a5eef" aria-hidden="true" />
 
 ## 0.4.8
 
@@ -17,6 +17,7 @@ Major changes by version. See the feature guides for instructions and the [Insta
 - **Fast local CLI search and stdio MCP**: Added `--fast` / `--mode` (local FTS5 search without a decision model) and `--hops` hop control to `sag`, along with `sag mcp --stdio` and the MCP `match` tool.
 - **Code-aware tokenization and symbol headings**: Source files are chunked along function, struct, class, and module declarations with symbol headings, alongside camelCase/snake_case sub-tokens and relative-path titles.
 - **Selective per-page PDF OCR splicing and decision cache**: Mixed PDFs send only OCR-needed pages and splice results back into page markers; repeated decision searches cache results per index version and credential config with optional Hop-0 early exit.
+- **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
 
 ## 0.4.7
 
