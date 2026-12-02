@@ -10,6 +10,7 @@
 - **PDF 按页选择性 OCR 与决策结果缓存**：混合 PDF 仅对需要 OCR 的页面抽取子集并回拼；重复决策检索按索引版本与鉴权配置缓存结果，并支持可配置的 Hop-0 早停阈值。
 - **CHM 帮助文档**：`.chm` 文件直接加入即可搜索和问答，默认开启，无需先转换成 EPUB 或下载组件。目录层级保留为文档标题，没有目录的 CHM 按首页和链接顺序整理；支持 GBK、Big5 等旧编码，插图暂只保留替代文字。
 - **MCP 知识库接入**：MCP 客户端会收到只读使用说明；`folders` 支持 `limit` / `offset` 分页，大型目录不再一次返回全部子文件夹。
+- **Windows 系统 OCR 兜底**：未安装 Docling 时，可对 PDF 中少量扫描页使用 Windows 系统 OCR；单份文档最多 20 页，纯扫描超过 8 页时回退 Docling。只识别文字，不重建版面、表格或公式；安装 Docling 后可手动重新索引升级。
 
 ### English
 
@@ -21,6 +22,7 @@
 - **Selective per-page PDF OCR splicing and decision cache**: Mixed PDFs send only OCR-needed pages and splice results back into page markers; repeated decision searches cache results per index version and credential config with optional Hop-0 early exit.
 - **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
 - **MCP knowledge-base access**: MCP clients receive read-only usage instructions, and `folders` supports `limit` / `offset` pagination so large directories no longer return every subfolder at once.
+- **Windows system OCR fallback** recognizes a few scanned PDF pages when Docling is unavailable: up to 20 pages per document, with pure scans over 8 pages falling back to Docling. It recognizes text only, without rebuilding layout, tables or formulas; install Docling and reindex to upgrade later.
 
 ## 0.4.7
 

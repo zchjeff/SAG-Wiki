@@ -8,8 +8,10 @@ use anyhow::{bail, Context, Result};
 use sag_protocol::types::Settings;
 use std::{fs, path::Path, time::Instant};
 
+mod pdf_render;
 mod pdf_segments;
 mod selective_pdf;
+pub(crate) mod local_ocr;
 pub(crate) mod vision;
 
 pub struct Attempt {
@@ -121,7 +123,7 @@ pub fn failure_identity(source: &Path, settings: &Settings, tools: &str) -> Stri
     let runtime = &settings.runtime;
     if vision::selected(source, settings) {
         let pdfium = if source.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pdf")) {
-            vision::library_path().is_ok_and(|path| path.is_file())
+            pdf_render::library_path().is_ok_and(|path| path.is_file())
         } else { false };
         return format!("{}:pdfium={pdfium}:timeout={}:input={}:output={}:pages={}",
             identity(source, settings), settings.timeout_secs, runtime.conversion_input_mib,
