@@ -7,7 +7,7 @@ description: "Major features and improvements by version."
 
 Major changes by version. See the feature guides for instructions and the [Installation page](/en/docs/installation) for downloads.
 
-<span data-docs-changelog-sha="92635662e85cc9599ca1b07ed5629650fb0319d7d5af4f510faade37befc611d" aria-hidden="true" />
+<span data-docs-changelog-sha="0d73c65e1a1eb818830b0e229a56d5c29095196731ee5bf3a9a98949617e0a85" aria-hidden="true" />
 
 ## 0.4.8
 
@@ -23,6 +23,8 @@ Major changes by version. See the feature guides for instructions and the [Insta
 
 ## 0.4.7
 
+- **Photo parsing with a vision model** adds an independent switch for JPG, PNG, WebP, GIF, BMP, TIFF and HEIC/HEIF photos while PDFs keep the preferred parser. The default image prompt now describes the scene, main subjects, visible details and charts for semantic search.
+- **Ask about photos in chat**: the desktop composer accepts pasted, dropped or selected photos, up to four per turn. Photos are sent to a vision-capable answer model with the question and stay available as thumbnails.
 - **Table and formula search** indexes Markdown and HTML tables by complete rows with their headers, and table citations highlight the cited row. Multiline formulas stay intact, and the reader renders `align`, `equation` and similar blocks. Markdown and HTML indexes are rebuilt in the background after upgrading.
 - **Agent chat search** opens the reply from the same turn when a search matches an imported question.
 - **The Add folder dialog** has a location menu for common folders and every drive on this computer, and the path field accepts pasted paths.
