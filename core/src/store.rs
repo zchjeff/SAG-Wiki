@@ -1016,6 +1016,7 @@ impl Store {
             UPDATE metadata SET version=version+1;")?;
         tx.commit()?;
         *self.runtime.write().expect("runtime settings poisoned") = Default::default();
+        sag_protocol::photo::clear_attachments(self.docling.data_directory())?;
         self.reclaim_storage(&db)
     }
     pub fn excluded_directories(&self) -> Result<Vec<String>> {
@@ -3366,6 +3367,7 @@ let result = if is_mixed_pdf { crate::conversion::convert_enhanced_selective(sou
     pub fn clear_conversations(&self) -> Result<()> {
         let connection = self.connection();
         connection.execute_batch("PRAGMA secure_delete=ON; DELETE FROM conversations;")?;
+        sag_protocol::photo::clear_attachments(self.docling.data_directory())?;
         let busy: i64 = connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))?;
         if busy != 0 {
             bail!("对话已删除，但数据库日志仍在使用，请稍后再次清空以完成清理")
