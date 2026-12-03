@@ -671,6 +671,7 @@ impl Store {
         Ok(store)
     }
     /// Attach a local reader without creating or migrating the daemon's database.
+    #[cfg(test)]
     pub(crate) fn open_read_only(path: &Path) -> Result<Self> {
         let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
             .context("无法只读打开索引，请先通过 SAG Wiki 或 sag add 建立索引")?;
