@@ -253,6 +253,8 @@ async fn mcp_reuses_api_authentication_search_scope_and_lifecycle() {
     let listed = request().json(&json!({"jsonrpc":"2.0","id":2,"method":"tools/list"})).send().await.unwrap().json::<Value>().await.unwrap();
     let names = listed["result"]["tools"].as_array().unwrap().iter().map(|tool| tool["name"].as_str().unwrap()).collect::<Vec<_>>();
     assert_eq!(names, ["search", "folders", "match"]);
+    assert_eq!(listed["result"]["tools"][1]["inputSchema"]["properties"]["limit"]["maximum"], 1000);
+    assert_eq!(listed["result"]["tools"][1]["inputSchema"]["properties"]["offset"]["minimum"], 0);
     let call = |name: &'static str, arguments: Value| async move {
         request().json(&json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":name,"arguments":arguments}})).send().await.unwrap().json::<Value>().await.unwrap()
     };
@@ -723,7 +725,7 @@ async fn folder_keys_and_legacy_keys_coexist_across_http_and_mcp() {
         }
         let listed = f.get("/v1/folders", token).await.json::<Value>().await.unwrap();
         let mcp = mcp_call(&f, token, "folders", json!({})).await;
-        assert_eq!(mcp["result"]["structuredContent"], listed);
+        assert_eq!(mcp["result"]["structuredContent"]["folders"], listed["folders"]);
         if let Some(path) = visible {
             assert_eq!(listed["folders"].as_array().unwrap().len(), 1);
             assert_eq!(listed["folders"][0]["path"], path.to_str().unwrap());

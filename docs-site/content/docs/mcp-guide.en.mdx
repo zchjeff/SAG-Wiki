@@ -87,10 +87,10 @@ Each entry in `results` includes the file `path`, `heading`, `start_line`, `end_
 Pass `{}` to list the current key’s granted entry folders. Full-library keys still list all roots; a granted subfolder is itself an entry folder. Pass `path` to list the immediate subfolders of a directory, for example:
 
 ```json
-{"path": "/data/project-notes"}
+{"path": "/data/project-notes", "limit": 100, "offset": 0}
 ```
 
-The returned `folders` array contains each folder's `name` and absolute `path`. Use those paths in `search` or `match` to narrow the scope.
+The returned `folders` array contains each folder's `name` and absolute `path`, together with `offset`, `has_more` and `next_offset`. When `has_more` is true, use `next_offset` as the next request’s `offset`. Use those paths in `search` or `match` to narrow the scope.
 
 ### `match`: Fixed-string or regular-expression matching (grep-like)
 

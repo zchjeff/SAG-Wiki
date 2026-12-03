@@ -7,7 +7,7 @@ description: "Major features and improvements by version."
 
 Major changes by version. See the feature guides for instructions and the [Installation page](/en/docs/installation) for downloads.
 
-<span data-docs-changelog-sha="bc861f357518c556e4b0efd5ab8fd92def98490c4f2262de40a66cd8ad6a5eef" aria-hidden="true" />
+<span data-docs-changelog-sha="fc99e11370179bab65dd9c163fb944ceaacb231367885bbd6df2bd9e433b4365" aria-hidden="true" />
 
 ## 0.4.8
 
@@ -18,6 +18,7 @@ Major changes by version. See the feature guides for instructions and the [Insta
 - **Code-aware tokenization and symbol headings**: Source files are chunked along function, struct, class, and module declarations with symbol headings, alongside camelCase/snake_case sub-tokens and relative-path titles.
 - **Selective per-page PDF OCR splicing and decision cache**: Mixed PDFs send only OCR-needed pages and splice results back into page markers; repeated decision searches cache results per index version and credential config with optional Hop-0 early exit.
 - **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
+- **MCP knowledge-base access**: MCP clients receive read-only usage instructions, and `folders` supports `limit` / `offset` pagination so large directories no longer return every subfolder at once.
 
 ## 0.4.7
 
