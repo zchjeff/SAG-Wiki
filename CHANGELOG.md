@@ -12,6 +12,9 @@
 - **MCP 知识库接入**：MCP 客户端会收到只读使用说明；`folders` 支持 `limit` / `offset` 分页，大型目录不再一次返回全部子文件夹。
 - **Windows 系统 OCR 兜底**：未安装 Docling 时，可对 PDF 中少量扫描页使用 Windows 系统 OCR；单份文档最多 20 页，纯扫描超过 8 页时回退 Docling。只识别文字，不重建版面、表格或公式；安装 Docling 后可手动重新索引升级。
 
+- **照片多模态解析**：新增独立开关，可用所选问答模型解析 JPG、PNG、WebP、GIF、BMP、TIFF 和 HEIC/HEIF 照片，PDF 仍按优先解析方式处理；默认图片提示词补充场景、主体、可见细节与图表描述，便于语义检索。
+- **聊天照片提问**：桌面端和网页端问答框支持粘贴、拖入或选择照片，每轮最多 4 张；网页端先上传到运行服务的主机。照片随问题交给支持图片输入的问答模型，并保留缩略图供回看。
+
 ### English
 
 - **Searchable partial indexes with warnings**: When a folder is partially indexed due to oversized files or watcher limits, the CLI can still search all indexed documents and reports skipped-file warnings in JSON output and stderr.
@@ -24,6 +27,8 @@
 - **MCP knowledge-base access**: MCP clients receive read-only usage instructions, and `folders` supports `limit` / `offset` pagination so large directories no longer return every subfolder at once.
 - **Windows system OCR fallback** recognizes a few scanned PDF pages when Docling is unavailable: up to 20 pages per document, with pure scans over 8 pages falling back to Docling. It recognizes text only, without rebuilding layout, tables or formulas; install Docling and reindex to upgrade later.
 
+- **Photo parsing with a vision model** adds an independent switch for JPG, PNG, WebP, GIF, BMP, TIFF and HEIC/HEIF photos while PDFs keep the preferred parser. The default image prompt now describes the scene, main subjects, visible details and charts for semantic search.
+- **Ask about photos in chat**: the desktop and web composers accept pasted, dropped or selected photos, up to four per turn; the web client uploads them to the host running the service first. Photos go to a vision-capable model with the question, and thumbnails stay visible for review.
 ## 0.4.7
 
 - **照片多模态解析**：新增独立开关，可用所选问答模型解析 JPG、PNG、WebP、GIF、BMP、TIFF 和 HEIC/HEIF 照片，PDF 仍按优先解析方式处理；默认图片提示词补充场景、主体、可见细节与图表描述，便于语义检索。

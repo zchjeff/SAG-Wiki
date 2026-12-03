@@ -7,7 +7,7 @@ description: "Major features and improvements by version."
 
 Major changes by version. See the feature guides for instructions and the [Installation page](/en/docs/installation) for downloads.
 
-<span data-docs-changelog-sha="acfa99e430725402466d40c1df75b15724f84a51ebe234e308805023b8f639ff" aria-hidden="true" />
+<span data-docs-changelog-sha="f57e3fa9f23a71ab91c7ff5c7ea358ea19f6ca6dd76c3cb81babf0940095cd17" aria-hidden="true" />
 
 ## 0.4.8
 
@@ -20,6 +20,9 @@ Major changes by version. See the feature guides for instructions and the [Insta
 - **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
 - **MCP knowledge-base access**: MCP clients receive read-only usage instructions, and `folders` supports `limit` / `offset` pagination so large directories no longer return every subfolder at once.
 - **Windows system OCR fallback** recognizes a few scanned PDF pages when Docling is unavailable: up to 20 pages per document, with pure scans over 8 pages falling back to Docling. It recognizes text only, without rebuilding layout, tables or formulas; install Docling and reindex to upgrade later.
+
+- **Photo parsing with a vision model** adds an independent switch for JPG, PNG, WebP, GIF, BMP, TIFF and HEIC/HEIF photos while PDFs keep the preferred parser. The default image prompt now describes the scene, main subjects, visible details and charts for semantic search.
+- **Ask about photos in chat**: the desktop and web composers accept pasted, dropped or selected photos, up to four per turn; the web client uploads them to the host running the service first. Photos go to a vision-capable model with the question, and thumbnails stay visible for review.
 
 ## 0.4.7
 
