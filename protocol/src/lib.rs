@@ -489,6 +489,14 @@ pub enum Operation {
     LoadImage {
         path: String,
     },
+    /// Save an image next to a document and return its relative path.
+    SaveImage {
+        directory: String,
+        #[serde(default)]
+        name: Option<String>,
+        /// Base64-encoded image bytes.
+        data: String,
+    },
     /// Save one answer of a conversation as a note with verifiable anchors.
     SaveNote {
         conversation_id: String,

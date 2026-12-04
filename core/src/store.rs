@@ -1558,6 +1558,75 @@ impl Store {
         }
         self.document(&target)
     }
+    /// Writes an image into the document's `assets/` folder.
+    ///
+    /// The format is detected from the bytes, never from the client file name,
+    /// and the returned value is the path to insert into Markdown.
+    pub fn save_image(&self, directory: &Path, name: Option<&str>, data: &[u8]) -> Result<String> {
+        const MAX_IMAGE_BYTES: usize = 20 * 1024 * 1024;
+        if data.is_empty() { bail!("图片内容为空") }
+        if data.len() > MAX_IMAGE_BYTES { bail!("图片超过 20 MiB") }
+        let extension = Self::image_extension(data).context("暂不支持此图片格式")?;
+        let parent = self.authorize(directory)?;
+        if !parent.is_dir() { bail!("图片必须保存在文件夹中") }
+        let assets = parent.join("assets");
+        match fs::symlink_metadata(&assets) {
+            Ok(meta) if meta.file_type().is_symlink() => bail!("assets 不能是符号链接"),
+            Ok(meta) if !meta.is_dir() => bail!("assets 不是文件夹"),
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => fs::create_dir(&assets)?,
+            Err(error) => return Err(error.into()),
+        }
+        let assets = self.authorize(&assets)?;
+        let stem = Self::image_stem(name);
+        for index in 1..=1000 {
+            let file = if index == 1 { format!("{stem}.{extension}") } else { format!("{stem}-{index}.{extension}") };
+            let target = assets.join(&file);
+            let mut output = match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+                Ok(output) => output,
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(error.into()),
+            };
+            if let Err(error) = output.write_all(data).and_then(|_| output.sync_all()) {
+                drop(output);
+                let _ = fs::remove_file(&target);
+                return Err(error.into());
+            }
+            return Ok(file);
+        }
+        bail!("同名图片过多，请修改图片文件名")
+    }
+    fn image_extension(data: &[u8]) -> Option<&'static str> {
+        if data.starts_with(b"\x89PNG\r\n\x1a\n") { return Some("png") }
+        if data.starts_with(b"\xff\xd8\xff") { return Some("jpg") }
+        if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") { return Some("gif") }
+        if data.len() >= 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" { return Some("webp") }
+        let head = String::from_utf8_lossy(&data[..data.len().min(1024)]);
+        let text = head.trim_start_matches('\u{feff}').trim_start();
+        (text.starts_with("<svg") || (text.starts_with("<?xml") && text.contains("<svg"))).then_some("svg")
+    }
+    fn image_stem(name: Option<&str>) -> String {
+        let raw = name
+            .and_then(|value| Path::new(value).file_stem())
+            .and_then(|value| value.to_str())
+            .unwrap_or("");
+        let mut stem = String::new();
+        for ch in raw.chars() {
+            if ch.is_control() || matches!(ch, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { continue }
+            stem.push(if ch.is_whitespace() { '-' } else { ch });
+        }
+        let mut stem: String = stem.trim_matches(['.', '-', ' ']).chars().take(60).collect();
+        while stem.ends_with(['.', '-', ' ']) { stem.pop(); }
+        let reserved = {
+            let upper = stem.split('.').next().unwrap_or("").to_ascii_uppercase();
+            matches!(upper.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+                || (upper.len() == 4 && (upper.starts_with("COM") || upper.starts_with("LPT")) && upper.ends_with(['1', '2', '3', '4', '5', '6', '7', '8', '9']))
+        };
+        if stem.is_empty() || reserved || matches!(stem.to_ascii_lowercase().as_str(), "image" | "img" | "blob" | "screenshot" | "未命名" | "图片" | "截图") {
+            return format!("image-{}", chrono::Local::now().format("%Y%m%d-%H%M%S"));
+        }
+        stem
+    }
     fn root_status(&self, path: &str, status: &str, error: Option<&str>) -> Result<()> {
         self.connection().execute(
             "UPDATE roots SET status=?,error=? WHERE path=?",
@@ -5025,6 +5094,32 @@ while [ ! -f "$(dirname "$0")/release" ]; do sleep 0.02; done
         assert!(s.document(&outside.join("x.md")).is_err());
         assert!(s.save_document(&outside.join("new.md"), "x", None).is_err());
         assert!(s.save_document(&n.join("../escape.md"), "x", None).is_err());
+    }
+    #[test]
+    fn save_image_uses_assets_folder_and_detected_format() {
+        let (_d, s, n) = setup();
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
+        let first = s.save_image(&n, Some("我的 截图.PNG"), png).unwrap();
+        assert_eq!(first, "我的-截图.png");
+        assert_eq!(fs::read(n.join("assets").join(&first)).unwrap(), png);
+        let second = s.save_image(&n, Some("我的 截图.PNG"), png).unwrap();
+        assert_eq!(second, "我的-截图-2.png");
+    }
+    #[test]
+    fn save_image_rejects_disguised_empty_and_oversized_files() {
+        let (_d, s, n) = setup();
+        assert!(s.save_image(&n, Some("evil.png"), b"#!/bin/sh\necho hi\n").is_err());
+        assert!(s.save_image(&n, Some("empty.png"), b"").is_err());
+        let oversized = vec![0u8; 20 * 1024 * 1024 + 1];
+        assert!(s.save_image(&n, Some("big.png"), &oversized).is_err());
+        assert!(!n.join("assets").exists());
+    }
+    #[test]
+    fn save_image_sanitizes_names_and_requires_a_root() {
+        let (d, s, n) = setup();
+        let png = b"\x89PNG\r\n\x1a\n";
+        assert_eq!(s.save_image(&n, Some("../../etc/passwd"), png).unwrap(), "passwd.png");
+        assert!(s.save_image(&d.path().join("outside"), Some("x.png"), png).is_err());
     }
     #[test]
     fn parent_add_deduplicates_roots() {

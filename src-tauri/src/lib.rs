@@ -497,6 +497,7 @@ remote!(run_query(query:Query) => RunQuery);
 remote!(fold_document(id:String,document:sag_protocol::FoldDocument) => FoldDocument);
 remote!(summarize_search(id:String,question:String,results:Vec<Candidate>) => SummarizeSearch);
 remote!(load_image(path:String) => LoadImage);
+remote!(save_image(directory:String,name:Option<String>,data:String) => SaveImage);
 remote!(get_service_info() => Info);
 
 const CHAT_IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif"];
@@ -1064,6 +1065,7 @@ pub fn run() {
             updates::download_app_update,
             updates::install_app_update,
             load_image,
+            save_image,
             get_service_info
             ,manage_api
         ])

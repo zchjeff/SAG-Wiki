@@ -305,6 +305,22 @@ async fn local_svg_image_uses_image_data_url_and_folder_authorization() {
     assert!(matches!(result, Err(error) if error.to_string().contains("不在已添加的文件夹内")));
     stop(&client, server).await;
 }
+async fn saved_image_path_uses_assets_and_rejects_unadded_folders() {
+    let (dir, client, server) = start().await;
+    let notes = dir.path().join("notes");
+    std::fs::create_dir(&notes).unwrap();
+    call(&client, Operation::AddRoot { path: notes.display().to_string() }).await;
+    use base64::Engine;
+    let data = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR");
+    let Output::Text(saved) = call(&client, Operation::SaveImage { directory: notes.display().to_string(), name: Some("shot".into()), data: data.clone() }).await else { panic!("image") };
+    assert_eq!(saved, "assets/shot.png");
+    assert!(notes.join(&saved).is_file());
+    let outside = dir.path().join("outside");
+    std::fs::create_dir(&outside).unwrap();
+    let result = client.call(Operation::SaveImage { directory: outside.display().to_string(), name: None, data }, Duration::from_secs(5)).await;
+    assert!(matches!(result, Err(error) if error.to_string().contains("不在已添加的文件夹内")));
+    stop(&client, server).await;
+}
 async fn stop(client: &Client, task: tokio::task::JoinHandle<anyhow::Result<()>>) {
     call(client, Operation::Shutdown).await;
     tokio::time::timeout(Duration::from_secs(10), task)

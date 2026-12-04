@@ -484,6 +484,7 @@ fn allowed(op: &Op) -> bool {
             | Op::RemoveAllRoots
             | Op::ClearAllData
             | Op::LoadImage { .. }
+            | Op::SaveImage { .. }
             | Op::ListConversations
             | Op::EditConversation { .. }
             | Op::ReplaceMessages { .. }

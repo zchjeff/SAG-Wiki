@@ -165,6 +165,7 @@ export async function hydrateImages(host:HTMLElement,path:string,current:()=>boo
  for(const image of host.querySelectorAll<HTMLImageElement>('img[data-source]')){
   if(!current())return;
   const src=image.dataset.source!;
+  if(image.getAttribute('src'))continue;
   if(/^(?:https?:|data:|javascript:)/i.test(src)){image.alt=get(t)('外部图片（未自动加载）');continue;}
   try{
    const url=new URL(src,'file://'+(base.startsWith('/')?'':'/')+base+'/');

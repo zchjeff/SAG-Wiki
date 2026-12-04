@@ -102,6 +102,12 @@ The Markdown editor shows a heading outline on the left, with indentation for he
 
 When there is enough room, the outline opens in the margin to the left of the document and widens with the available space to show more of longer headings. Expanding or collapsing it keeps the document centered at the same width. Narrower layouts show an expand button; opening the outline reduces the text area only when space is limited, so it does not cover the content. Your choice is kept for the current document. Navigating the outline does not change the document or mark it as unsaved.
 
+### Inserting images
+
+Paste an image from the clipboard into the editor, or choose **Insert image** in the toolbar. The image is saved to an `assets/` folder beside the document and a reference such as `![name](assets/name.png)` is inserted at the cursor. PNG, JPEG, GIF, WebP and SVG are supported, up to 20 MiB each. The format is detected from the file contents, so the extension follows the actual format; duplicate names get a numeric suffix.
+
+Save a new document before inserting images. Undo removes the reference from the text but does not delete the file already written to `assets/`.
+
 ### Mermaid diagrams
 
 Markdown code blocks marked `mermaid` are rendered locally as SVG with [Pele](https://github.com/obsidianmd/pele). Supported diagrams include flowcharts, sequence diagrams, class diagrams, state diagrams, entity relationships and pie charts. The document editor shows the diagram by default. Search previews, citation documents and Q&A content also display diagrams.
