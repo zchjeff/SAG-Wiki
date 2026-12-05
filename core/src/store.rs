@@ -673,6 +673,9 @@ impl Store {
     /// Attach a local reader without creating or migrating the daemon's database.
     #[cfg(test)]
     pub(crate) fn open_read_only(path: &Path) -> Result<Self> {
+        Self::open_read_only_with_location(path, &sag_protocol::data_directory_config()?)
+    }
+    pub(crate) fn open_read_only_with_location(path: &Path, location_file: &Path) -> Result<Self> {
         let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
             .context("无法只读打开索引，请先通过 SAG Wiki 或 sag add 建立索引")?;
         let version: i64 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
@@ -680,7 +683,7 @@ impl Store {
             "索引版本 {version} 与当前版本 {INDEX_SCHEMA_VERSION} 不兼容，请先使用匹配版本的 SAG Wiki 打开索引");
         register_rank(&db)?;
         db.busy_timeout(Duration::from_secs(5))?;
-        let store = Self::from_connection(path, db, &sag_protocol::data_directory_config()?)?;
+        let store = Self::from_connection(path, db, location_file)?;
         anyhow::ensure!(store.indexed_attachment_subtrees(&store.connection())?.is_empty(),
             "旧索引包含聊天照片资料，请先使用 SAG Wiki 以可写方式打开索引以完成清理");
         *store.runtime.write().expect("runtime settings poisoned") = store.settings()?.runtime;
