@@ -20,6 +20,7 @@
  import DoclingDownload from './components/DoclingDownload.svelte';
  import DocumentQuestion from './components/DocumentQuestion.svelte';
  import SaveNoteDialog from './components/SaveNoteDialog.svelte';
+ import NewFolderDialog from './components/NewFolderDialog.svelte';
  import NoteStatus from './components/NoteStatus.svelte';
  import type {NoteDetail,NoteSourceStatus,NoteSummary} from './lib/types';
  import {isNote} from './lib/domain';
@@ -152,6 +153,7 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
  $:if(!web&&view==='search'&&!searched&&!settingsOpen&&!quickSearchHintDismissed)void api<QuickSearchConfiguration>('get_quick_search').then(value=>quickSearchConfiguration=value).catch(e=>notify($t(String(e))));
  let menu:MenuState|null=null;let toolApproval:ToolApproval|null=null;
  let removal:{path:string;file:boolean}|null=null,removing=false,removeError='';
+ let newFolderParent:string|null=null;
  let renderedAnswers:Record<string,ReturnType<typeof import('./lib/markdown').renderAnswer>>={};
  let answerRenderer:typeof import('./lib/markdown').renderAnswer|undefined;
  let answerRendererLoading:Promise<void>|undefined;
@@ -466,6 +468,25 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
   selected=folder;documentFromConversation=false;documentFromSearch=false;documentSearchTerms=[];
   editorMode='edit';draft={path:(folder?folder+'/':'')+'.draft-'+requestId(),name:$t("未命名.md"),body:'',hash:'',is_new:true};dirty=false;view='editor';
  }
+ function folderCreated(path:string){
+  newFolderParent=null;
+  const root=roots.find(root=>inside(path,root.path));
+  const next=new Set(expanded);
+  if(root){
+   let current=dirname(path);
+   while(current&&inside(current,root.path)){
+    next.add(current);
+    if(current===root.path)break;
+    const parent=dirname(current);
+    if(parent===current)break;
+    current=parent;
+   }
+  }
+  expanded=next;
+  localStorage.setItem('sag.sidebar.expanded',JSON.stringify([...next]));
+  void refresh().catch(e=>notify($t(String(e))));
+  notify($t('文件夹已创建'));
+ }
  function draftFolder(value:Draft){return value.is_new&&value.path.startsWith('.draft-')?'':dirname(value.path)}
  function finishSaveFolder(folder:string|null){
   if(folder){try{fileName(draft!.name)}catch(e){saveNameNeeded=true;saveFolderError=$t(String(e));return;}}
@@ -515,10 +536,11 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
  function showBlankFileMenu(event:MouseEvent){
   const items=[
    {label:$t('新建文档'),glyph:'plus',run:()=>{void create()}},
+   ...(!web&&selected?[{label:$t('新建文件夹'),glyph:'plus',run:()=>{newFolderParent=selected}}]:[]),
    ...(!selected?[{label:$t('导入数据'),glyph:'folder-up',run:()=>{folderPickerTab='imports';folderPickerDirectory='';folderPickerOpen=true}}]:[]),
    {label:$t('接收分享'),glyph:'download',run:()=>{shareDialog={path:'',code:'',directory:selected}}}
   ];
-  menu={x:Math.max(8,Math.min(event.clientX,innerWidth-240)),y:Math.max(8,Math.min(event.clientY,innerHeight-(selected?94:130))),trigger:event.currentTarget as HTMLElement,items};
+  menu={x:Math.max(8,Math.min(event.clientX,innerWidth-240)),y:Math.max(8,Math.min(event.clientY,innerHeight-(items.length*38-12))),trigger:event.currentTarget as HTMLElement,items};
  }
  function showMenu(e:MouseEvent,path:string,isRoot:boolean,file:boolean){
   const items:{label:string;glyph:string;run:()=>void}[]=[
@@ -539,6 +561,7 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
   });
   if(!web&&file)items.push({label:$t("打开原文件"),glyph:'externalLink',run:()=>api('open_source_file',{path}).catch(e=>notify($t(String(e))))});
   if(!web)items.push({label:mac?$t("在 Finder 中打开"):$t("在文件资源管理器中打开"),glyph:'folder',run:()=>api('reveal_path',{path}).catch(e=>notify($t(String(e))))});
+  if(!web&&!file)items.push({label:$t("新建文件夹"),glyph:'plus',run:()=>{menu=null;newFolderParent=path}});
   const trigger=(e.target as Element).closest<HTMLElement>('button')||(e.currentTarget as HTMLElement).querySelector<HTMLElement>('button')!;const rect=trigger.getBoundingClientRect();menu={x:Math.min(e.clientX||rect.left,innerWidth-240),y:Math.min((e.clientY||rect.bottom)+8,innerHeight-items.length*38-12),trigger,items};
  }
  async function folderQuery(path:string,next:string,file=false){if(!await protect())return false;nextDocumentReadRequest();await stop(next==='ask'?'ask':'search');if(next==='ask'){helpMode=false;editingMessage=null;conversation=null;pending=null;ask='';resetDraftPhotos();references=file?[path]:[];draft=null;error='';}scope=[path];searched=false;view=next;menu=null;await tick();if(next==='ask')askInput?.focus();else searchInput?.focus();return true;}
@@ -1118,3 +1141,4 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
 </style>
 
 {#if shareDialog}<ShareDialog path={shareDialog.path} initialCode={shareDialog.code} initialDirectory={shareDialog.directory??''} onClose={()=>shareDialog=null} onReceived={path=>{void sharedReceived(path).catch(e=>notify($t(String(e))))}}/>{/if}
+{#if newFolderParent}<NewFolderDialog parent={newFolderParent} onClose={()=>newFolderParent=null} onCreated={folderCreated}/>{/if}

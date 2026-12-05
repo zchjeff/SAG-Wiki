@@ -338,6 +338,10 @@ pub enum Operation {
     AddRoot {
         path: String,
     },
+    CreateFolder {
+        parent: String,
+        name: String,
+    },
     AddRootWithOptions {
         path: String,
         options: FolderIndexOptions,

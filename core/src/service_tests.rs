@@ -305,6 +305,50 @@ async fn local_svg_image_uses_image_data_url_and_folder_authorization() {
     assert!(matches!(result, Err(error) if error.to_string().contains("不在已添加的文件夹内")));
     stop(&client, server).await;
 }
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn create_folder_stays_inside_authorized_roots() {
+    let (dir, client, server) = start().await;
+    let notes = dir.path().join("notes");
+    std::fs::create_dir(&notes).unwrap();
+    let notes = notes.canonicalize().unwrap();
+    call(&client, Operation::AddRoot { path: notes.display().to_string() }).await;
+    let Output::Text(path) = call(&client, Operation::CreateFolder {
+        parent: notes.display().to_string(),
+        name: "日报".into(),
+    }).await else { panic!("folder") };
+    assert!(std::path::Path::new(&path).is_dir());
+    assert_eq!(std::path::Path::new(&path).file_name().unwrap(), "日报");
+    let duplicate = client.call(Operation::CreateFolder {
+        parent: notes.display().to_string(),
+        name: "日报".into(),
+    }, Duration::from_secs(5)).await;
+    assert!(matches!(duplicate, Err(error) if error.to_string().contains("文件夹已存在")));
+    let invalid = client.call(Operation::CreateFolder {
+        parent: notes.display().to_string(),
+        name: "../escape".into(),
+    }, Duration::from_secs(5)).await;
+    assert!(matches!(invalid, Err(error) if error.to_string().contains("文件或文件夹名称无效")));
+    assert!(!dir.path().join("escape").exists());
+    let outside = dir.path().join("outside");
+    std::fs::create_dir(&outside).unwrap();
+    let outside = outside.canonicalize().unwrap();
+    let unadded = client.call(Operation::CreateFolder {
+        parent: outside.display().to_string(),
+        name: "escape".into(),
+    }, Duration::from_secs(5)).await;
+    assert!(matches!(unadded, Err(error) if error.to_string().contains("不在已添加的文件夹内")));
+    call(&client, Operation::RemoveRoot { path: notes.display().to_string() }).await;
+    let removed = client.call(Operation::CreateFolder {
+        parent: notes.display().to_string(),
+        name: "escape".into(),
+    }, Duration::from_secs(5)).await;
+    assert!(matches!(removed, Err(error) if {
+        let message = error.to_string();
+        message.contains("不在已添加的文件夹内") || message.contains("已从知识库移除")
+    }));
+    assert!(!notes.join("escape").exists());
+    stop(&client, server).await;
+}
 async fn saved_image_path_uses_assets_and_rejects_unadded_folders() {
     let (dir, client, server) = start().await;
     let notes = dir.path().join("notes");

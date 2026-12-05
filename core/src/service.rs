@@ -1558,6 +1558,7 @@ impl Service {
         let modified = matches!(
             &operation,
             Op::AddRoot { .. }
+                | Op::CreateFolder { .. }
                 | Op::AddRootWithOptions { .. }
                 | Op::SaveFolderIndexOptions { .. }
                 | Op::RemoveRoot { .. }
@@ -1668,6 +1669,13 @@ impl Service {
                 expected_hash,
             } => Out::Document(save_document(path, body, expected_hash, self)?),
             Op::AddRoot { path } => Out::Text(add_root(path, self)?),
+            Op::CreateFolder { parent, name } => {
+                let path = self
+                    .store
+                    .create_folder(Path::new(&parent), &name)
+                    .map_err(error)?;
+                Out::Text(crate::store::path_text(&path).map_err(error)?)
+            }
             Op::AddRootWithOptions { path, options } => {
                 let directory = Path::new(&path).canonicalize().map_err(error)?;
                 if !directory.is_dir() { return Err("请选择文件夹".into()); }

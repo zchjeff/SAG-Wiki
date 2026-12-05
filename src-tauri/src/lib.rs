@@ -412,6 +412,7 @@ remote!(explore_graph(scope:String,request_id:String) => ExploreGraph);
 remote!(explore_neighbors(scope:String,center_id:i64,snapshot:Option<String>,offset:usize,request_id:String) => ExploreNeighbors);
 remote!(explore_evidence(scope:String,snapshot:String,source:i64,target:i64) => ExploreEvidence);
 remote!(add_root(path:String) => AddRoot);
+remote!(create_folder(parent:String,name:String) => CreateFolder);
 remote!(add_root_with_options(path:String,options:sag_protocol::types::FolderIndexOptions) => AddRootWithOptions);
 remote!(get_folder_index_options(path:String) => GetFolderIndexOptions);
 remote!(save_folder_index_options(path:String,options:sag_protocol::types::FolderIndexOptions,rebuild:bool) => SaveFolderIndexOptions);
@@ -991,6 +992,7 @@ pub fn run() {
             explore_neighbors,
             explore_evidence,
             add_root,
+            create_folder,
             add_root_with_options,
             get_folder_index_options,
             save_folder_index_options,
