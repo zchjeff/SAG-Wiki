@@ -107,3 +107,15 @@ it('创建失败时保留弹窗并显示原因',async()=>{
  expect(document.querySelector('[role="dialog"]')).not.toBeNull();
  expect(document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')!.disabled).toBe(false);
 });
+
+it('已不存在的展开文件夹不会阻止启动，并从侧栏状态中移除',async()=>{
+ localStorage.setItem('sag.sidebar.expanded',JSON.stringify(['/notes/missing','/notes']));
+ const fallback=invoke.getMockImplementation()!;
+ invoke.mockImplementation(async(command,args)=>command==='list_entries'&&args.path==='/notes/missing'
+  ? Promise.reject(new Error('路径不可用：/notes/missing'))
+  : fallback(command,args));
+ await start();
+ expect(document.querySelector('.startup-error')).toBeNull();
+ await vi.waitFor(()=>expect(JSON.parse(localStorage.getItem('sag.sidebar.expanded')!)).toEqual(['/notes']));
+ await vi.waitFor(()=>expect(document.querySelector('.tree-name[title="/notes/nested"]')).not.toBeNull());
+});

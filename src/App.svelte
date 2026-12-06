@@ -248,7 +248,15 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
     noteSummaries=nextNotes;if(draft&&!draft.is_new&&noteDetail&&noteDetail.summary.path===draft.path)void loadNote(draft.path);
     if(appDisposed||generation!==refreshGeneration)continue;
     const included=(path:string)=>!removed.some(directory=>inside(path,directory));
-    const entries=await Promise.all(paths.filter(path=>included(path)&&nextRoots.some(root=>inside(path,root.path))).map(async path=>[path,await api<Entry[]>('list_entries',{path})] as const));
+    const candidates=paths.filter(path=>included(path)&&nextRoots.some(root=>inside(path,root.path)));
+    const entries=(await Promise.all(candidates.map(async path=>{
+     try{return [path,await api<Entry[]>('list_entries',{path})] as const}
+     catch(error){
+      if(!/路径不可用|不在已添加的文件夹内|已从知识库移除|目录已从知识库移除/.test(String(error)))throw error;
+      return null;
+     }
+    }))).filter((entry):entry is readonly [string,Entry[]]=>entry!==null);
+    const lost=new Set(candidates.filter(path=>!entries.some(([loaded])=>loaded===path)));
     if(appDisposed||generation!==refreshGeneration)continue;
     if(workspaceSnapshotLoaded&&(indexing||nextStatus.tasks?.length)){
      const previous=new Set(files.map(file=>file.source_path??file.path));
@@ -262,13 +270,14 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
     if(stableFiles!==files)files=stableFiles;
     applyIndexStatus(nextStatus);
     if(indexProgress&&!nextStatus.tasks.some(task=>task.path===indexProgress?.path)&&!nextRoots.some(root=>root.path===indexProgress?.path&&root.status==='indexing'))indexProgress=null;
-    expanded=new Set([...expanded].filter(path=>included(path)&&nextRoots.some(root=>inside(path,root.path))));scopeExpanded=new Set([...scopeExpanded].filter(included));
+    expanded=new Set([...expanded].filter(path=>!lost.has(path)&&included(path)&&nextRoots.some(root=>inside(path,root.path))));scopeExpanded=new Set([...scopeExpanded].filter(path=>!lost.has(path)&&included(path)));
+    if(lost.size)localStorage.setItem('sag.sidebar.expanded',JSON.stringify([...expanded]));
     scope=scope.filter(included);references=references.filter(included);
-    const nextCache=Object.fromEntries(Object.entries(cache).filter(([path])=>included(path)));
+    const nextCache=Object.fromEntries(Object.entries(cache).filter(([path])=>!lost.has(path)&&included(path)));
     let cacheChanged=Object.keys(nextCache).length!==Object.keys(cache).length;
     for(const [path,rows] of entries){const stable=stableRows(cache[path]??[],rows,entry=>entry.path);if(stable!==cache[path]){nextCache[path]=stable;cacheChanged=true;}}
     if(cacheChanged)cache=nextCache;
-    if(selected&&!included(selected)&&!draft)selected=nextRoots.find(root=>inside(selected,root.path))?.path||'';
+    if(selected&&(lost.has(selected)||!included(selected))&&!draft)selected=nextRoots.find(root=>inside(selected,root.path))?.path||'';
     libraryRevision++;
    }catch(error){if(appDisposed)return;if(!refreshPending)throw error;}
   }
