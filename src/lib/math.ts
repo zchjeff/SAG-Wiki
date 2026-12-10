@@ -151,6 +151,10 @@ function mathNode(name:string,display:boolean){
   parseMarkdown(this:{name:string},token,helpers){
    return helpers.createNode(this.name,{tex:String(token.text??'')});
   },
+  renderMarkdown(node){
+   const tex=String(node.attrs?.tex??'');
+   return display?`$$\n${tex}\n$$`:`$${tex}$`;
+  },
   markdownTokenizer:display?blockMath:inlineMath,
  });
 }

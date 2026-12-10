@@ -5,6 +5,7 @@
  import {t} from '../lib/i18n';
  import {editorIcon} from '../lib/editor-icons';
  import EditorLinkPopover from './EditorLinkPopover.svelte';
+ import EditorMathTools from './EditorMathTools.svelte';
 
  export let editor:Editor;
  export let sourceMode=false;
@@ -47,6 +48,7 @@
   <Button.Root type="button" title={$t("插入表格")} aria-label={$t("插入表格")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>command(chain=>chain.insertTable({rows:3,cols:3,withHeaderRow:true}).run())}>{@html editorIcon('table')}</Button.Root>
   <Button.Root type="button" title={$t("插入分隔线")} aria-label={$t("插入分隔线")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>command(chain=>chain.setHorizontalRule().run())}>{@html editorIcon('rule')}</Button.Root>
   <Button.Root type="button" title={$t("在文档中查找")} aria-label={$t("在文档中查找")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={find}>{@html editorIcon('find')}</Button.Root>
+  <EditorMathTools {editor}/>
  {/if}
  <Button.Root type="button" class="editor-mode-toggle" title={$t(sourceMode?'可视化':'源码')} aria-label={$t("切换源码模式")} aria-pressed={sourceMode} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={onToggleSource}>{@html editorIcon(sourceMode?'richText':'source')}<span>{$t(sourceMode?'可视化':'源码')}</span></Button.Root>
 </div>

@@ -2,6 +2,7 @@
  import {onMount,onDestroy} from 'svelte';
  import {Button} from 'bits-ui';
  import type {Editor} from '@tiptap/core';
+ import {NodeSelection} from '@tiptap/pm/state';
  import {t} from '../lib/i18n';
  import {editorIcon} from '../lib/editor-icons';
  import EditorLinkPopover from './EditorLinkPopover.svelte';
@@ -34,7 +35,12 @@
    return;
   }
   if(linkOpen)return;
-  const {from,to}=editor.state.selection;
+  const selection=editor.state.selection;
+  if(selection instanceof NodeSelection&&['image','inlineMath','blockMath'].includes(selection.node.type.name)){
+   visible=false;
+   return;
+  }
+  const {from,to}=selection;
   const start=editor.view.coordsAtPos(from);
   const end=collapsed?start:editor.view.coordsAtPos(to);
   const width=bar?.offsetWidth||320;

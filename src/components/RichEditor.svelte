@@ -9,12 +9,14 @@
  import './editor-extras.css';
  import{icon}from '../lib/icons';
  import{MermaidCodeBlock}from '../lib/mermaid';
+ import{mathExtensions}from '../lib/math';
  import{imageFilesFrom,insertImageFiles,canInsertImages}from '../lib/editor-images';
  import EditorImageButton from './EditorImageButton.svelte';
  import EditorSource from './EditorSource.svelte';
  import EditorExtraTools from './EditorExtraTools.svelte';
  import EditorFindBar from './EditorFindBar.svelte';
  import EditorBubble from './EditorBubble.svelte';
+ import EditorImageTools from './EditorImageTools.svelte';
  import{DocumentFind,findKey}from '../lib/editor-find';
  import{dirname}from '../lib/domain';
  import{BoundedTableKit,BoundedTaskList,TaskItem}from '../lib/markdown-extensions';
@@ -70,7 +72,7 @@
   void tick().then(()=>{loadImages(path);update();if(editable)editor.commands.focus();});
   onChange(prefix+restoreHtml(editor.getMarkdown()));
  }
- onMount(()=>{const initialized=performanceTrace?.stage('editor-init');editor=new Editor({element:host,editable,extensions:[highlights,DocumentFind,StarterKit.configure({codeBlock:false,link:{openOnClick:false}}),MermaidCodeBlock,Markdown,...BoundedTableKit,LocalImage,BoundedTaskList,TaskItem.configure({nested:true}),Placeholder.configure({placeholder:()=>$t("开始写作，也可以直接粘贴 Markdown…")})],content:protectHtml(initial.body),contentType:'markdown',editorProps:{attributes:attributes(editable,$t("文档正文")),handlePaste:(_view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.clipboardData);if(files.length){event.preventDefault();void insertImages(files);return true}const text=event.clipboardData?.getData('text/plain');if(!text||event.clipboardData?.getData('text/html'))return false;event.preventDefault();editor.chain().focus().insertContent(text,{contentType:'markdown'}).run();return true},handleDrop:(view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.dataTransfer);if(!files.length)return false;event.preventDefault();void insertImages(files,view.posAtCoords({left:event.clientX,top:event.clientY})?.pos);return true;}},onUpdate:()=>{if(!editable)return;onChange(prefix+restoreHtml(editor.getMarkdown()));update();loadImages(path)},onSelectionUpdate:update,onTransaction:({editor:current})=>{const value=matchKey.getState(current.state)!;matchCount=value.matches.length;matchIndex=value.index;}});
+ onMount(()=>{const initialized=performanceTrace?.stage('editor-init');editor=new Editor({element:host,editable,extensions:[highlights,DocumentFind,StarterKit.configure({codeBlock:false,link:{openOnClick:false}}),MermaidCodeBlock,Markdown,...BoundedTableKit,LocalImage,...mathExtensions,BoundedTaskList,TaskItem.configure({nested:true}),Placeholder.configure({placeholder:()=>$t("开始写作，也可以直接粘贴 Markdown…")})],content:protectHtml(initial.body),contentType:'markdown',editorProps:{attributes:attributes(editable,$t("文档正文")),handlePaste:(_view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.clipboardData);if(files.length){event.preventDefault();void insertImages(files);return true}const text=event.clipboardData?.getData('text/plain');if(!text||event.clipboardData?.getData('text/html'))return false;event.preventDefault();editor.chain().focus().insertContent(text,{contentType:'markdown'}).run();return true},handleDrop:(view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.dataTransfer);if(!files.length)return false;event.preventDefault();void insertImages(files,view.posAtCoords({left:event.clientX,top:event.clientY})?.pos);return true;}},onUpdate:()=>{if(!editable)return;onChange(prefix+restoreHtml(editor.getMarkdown()));update();loadImages(path)},onSelectionUpdate:update,onTransaction:({editor:current})=>{const value=matchKey.getState(current.state)!;matchCount=value.matches.length;matchIndex=value.index;}});
  // Complete editor normalization (including its trailing paragraph) without treating it as a user edit.
  editor.view.dispatch(editor.state.tr.setMeta('preventUpdate',true).setMeta('addToHistory',false));
  update();const value=matchKey.getState(editor.state)!;matchCount=value.matches.length;matchIndex=value.index;selectMatch(Math.min(initialMatch,Math.max(0,matchCount-1)));initialized?.();});
@@ -105,3 +107,4 @@
 {#if editor&&!sourceMode}<EditorFindBar {editor}/>{/if}
 <DocumentOutline><div bind:this={host} id="rich-editor" hidden={folded||sourceMode} style:display={folded||sourceMode?'none':undefined}></div>{#if sourceMode}<EditorSource value={sourceText} {editable} onInput={sourceChanged}/>{/if}{#if editor}<DocumentFold editor={editor.view.dom} {path} bind:active={folded}/>{/if}</DocumentOutline>
 {#if editor}<EditorBubble {editor} enabled={editable&&!sourceMode}/>{/if}
+{#if editor}<EditorImageTools {editor} {path} {saved} enabled={editable&&!sourceMode} {onNotice}/>{/if}
