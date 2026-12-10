@@ -499,7 +499,10 @@ mod tests {
         recovered.update_paths_basic(&root_text, std::slice::from_ref(&returned), |_| {}).unwrap();
         assert!(returned.is_file() && recovered.authorize(&returned).is_err());
         assert!(!recovered.entries(&locations[2], true).unwrap().iter().any(|entry| entry.name == private_name));
-        let hits = recovered.search_files("summeralbum", &[], 10).unwrap();
+        let reader = Store::open_read_only_with_location(&oldest_db, &config).unwrap();
+        assert!(reader.authorize(&returned).is_err());
+        assert_eq!(reader.authorize(&public).unwrap(), public);
+        let hits = reader.search_files("summeralbum", &[], 10).unwrap();
         assert_eq!(hits.iter().map(|hit| Path::new(&hit.path)).collect::<Vec<_>>(), [public.as_path()]);
     }
 

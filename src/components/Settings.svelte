@@ -270,12 +270,6 @@
         {/if}
        </div>
       </div>
-      {#if localOcrSupported}
-       <div class="setting-row">
-        <div><strong>{$t('Docling 不可用时使用 Windows 系统 OCR')}</strong><p>{$t('仅处理 PDF 中的少量扫描页；需要系统安装 OCR 语言包，不替代 Docling 的版面与表格能力。')}</p></div>
-        <Switch checked={localOcrEnabled} label={$t('Docling 不可用时使用 Windows 系统 OCR')} onCheckedChange={checked=>settings.local_ocr=checked?'auto':'off'}/>
-       </div>
-      {/if}
       {#if documentParser!=='vision'}
        <div class="setting-row parser-setting photo-vision-setting">
         <div><strong>{$t('照片多模态解析')}</strong><p>{$t('使用支持图片输入的问答模型理解照片内容，PDF 仍按优先解析方式处理。照片格式需在“更多文件格式”中勾选。')}</p></div>
@@ -290,6 +284,12 @@
          </div>
         </div>
        {/if}
+      {/if}
+      {#if localOcrSupported}
+       <div class="setting-row">
+        <div><strong>{$t('Docling 不可用时使用 Windows 系统 OCR')}</strong><p>{$t('仅处理 PDF 中的少量扫描页；需要系统安装 OCR 语言包，不替代 Docling 的版面与表格能力。')}</p></div>
+        <Switch checked={localOcrEnabled} label={$t('Docling 不可用时使用 Windows 系统 OCR')} onCheckedChange={checked=>settings.local_ocr=checked?'auto':'off'}/>
+       </div>
       {/if}
       <div class="setting-row">
        <div><strong>{$t('转换结果存放位置')}</strong>{#if storageChanged}<p>{$t('保存后迁移已有转换结果，无需重新识别。')}</p>{/if}</div>

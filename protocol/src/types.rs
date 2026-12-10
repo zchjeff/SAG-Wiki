@@ -101,6 +101,11 @@ pub struct Entry {
     pub symlink: bool,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EntrySearch {
+    pub entries: Vec<Entry>,
+    pub pagination: SearchPagination,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Document {
     pub id: i64,
     pub path: String,
@@ -137,6 +142,22 @@ pub struct SourceSpan {
     pub end_line: usize,
     pub end_column: usize,
 }
+/// A local image extracted from a source document or a converted file.
+///
+/// Figures travel with retrieval candidates so the answer view can show the
+/// original picture next to the passage that cites it. Paths always point at
+/// files inside an already authorized knowledge folder.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FigureRef {
+    /// Stable within one document, derived from the asset content.
+    pub id: String,
+    /// Absolute local path to the image asset.
+    pub path: String,
+    #[serde(default)]
+    pub caption: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<u32>,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Candidate {
     pub id: i64,
@@ -152,6 +173,8 @@ pub struct Candidate {
     pub source_ranges: Vec<(usize, usize)>,
     #[serde(default)]
     pub source_spans: Vec<SourceSpan>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub figures: Vec<FigureRef>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub table_row: bool,
     pub bm25: f64,
@@ -166,6 +189,18 @@ pub struct SearchPagination {
     pub total: usize,
     pub page: usize,
     pub page_size: usize,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuickSearchHit {
+    Candidate(Candidate),
+    Entry(Entry),
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct QuickSearchPage {
+    pub hits: Vec<QuickSearchHit>,
+    pub pagination: SearchPagination,
+    pub terms: Vec<String>,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -1,38 +1,74 @@
 # 更新日志 / Changelog
 
-## 0.4.8
+## 0.4.11
 
 - **新建文件夹**：桌面端右键文件夹或在文件夹空白处右键，可直接新建子文件夹；创建后停留在当前页面，侧栏自动展开并显示新文件夹。
+- **Markdown 编辑器插入图片**：可粘贴或点击工具栏插图，图片保存到文档旁的 `assets/` 目录并以相对路径引用；支持 PNG、JPEG、GIF、WebP 和 SVG，单张不超过 20 MiB。
+
+### English
+
+- **New folder**: On desktop, right-click a folder or an empty area inside a folder to create a subfolder. You stay on the current page and the sidebar expands to show the new folder.
+- **Insert images in the Markdown editor**: paste an image or use the toolbar to insert one; the image is saved to an `assets/` folder beside the document and referenced by relative path. PNG, JPEG, GIF, WebP and SVG are supported, up to 20 MiB each.
+
+## 0.4.10
+
+- **问答与引用展示来源图片**：MinerU、Docling 解析的 PDF、Word 等文档会保留图表，回答按引用顺序列出相关图片并标注来源和页码；点击可放大浏览，引用原文顶部也会显示片段图片。
+- **Markdown 本地图片进入回答**：源文档中的相对路径图片会显示在回答的图片来源中；外部链接图片仍然不会自动加载。
+- **图片与转换结果同批发布**：图片保存在转换目录旁的 `.sag-figures`，与正文一起发布和清理；回答引用过的图片另存应用数据目录的私有副本，清空对话或清除所有数据时一并删除。
+- **笔记保留引用图片**：保存为笔记时，引用的图片复制到笔记旁的 `.assets` 目录，并在正文后列出，笔记可单独阅读。
+
+### English
+
+- **Figures in answers and citations**: PDFs, Word documents and similar files parsed by MinerU or Docling keep their charts. Answers list the pictures of cited passages in citation order with their source and page; select one to enlarge it, and a cited source shows its figures at the top of the side panel.
+- **Local Markdown pictures in answers**: relative images of source documents appear among an answer's figures; external image links are still never loaded automatically.
+- **Pictures publish with the converted text**: they live in `.sag-figures` beside converted files and are replaced or removed together with the text. Pictures cited by an answer are also copied into the application data directory and removed when conversations or all data are cleared.
+- **Notes keep cited pictures**: saving an answer as a note copies its pictures into an `.assets` folder beside the note and lists them after the answer, so the note reads on its own.
+
+## 0.4.9
+
+- 新增 **按名称搜索**。在桌面端和网页端输入部分文件名或文件夹名，即可找到尚未索引正文的文件、压缩包和空文件夹。结果支持分页，可直接打开文件夹或预览文档和图片。
+- **快速搜索**同时匹配名称和已索引的正文。同一文件只显示一次，正文命中优先。桌面端的全局快捷搜索也可以查找文件名和文件夹名，并预览仅名称匹配的文档和图片。
+- **索引分批写入**。扫描和更新文件夹索引时，每批最多写入 32 个文件，减少逐个写入的开销。已写入的结果可立即搜索，等待刷新的文件继续使用原索引。
+- **长文档索引**的默认正文准备上限从 64 MiB 提高到 128 MiB。长文档超出首次分配的内存时，索引会在总预算内增加分配并重试一次。
+- **照片识别兼容性**得到改善。`.jpg` 文件实际保存为 PNG 或 HEIC 时，也能按真实格式解析。超过 8000 万像素的照片可使用系统图像转换工具先缩小，再解析。
+
+### English
+
+- **Search by name** on desktop and web finds files and folders using part of their names, including archives, empty folders, and files whose contents have yet to be indexed. Browse paginated results, open folders directly, and preview documents and images.
+- **Quick search** matches names and indexed content, lists each file once, and shows content matches first. The desktop search shortcut also finds file and folder names and previews documents and images that match by name alone.
+- **Batched index writes** reduce database overhead by saving up to 32 files at a time during folder scans and index updates. Each saved batch is searchable immediately, and files awaiting an update remain searchable through their existing index entries.
+- **Long document indexing** raises the default limit for prepared text from 64 MiB to 128 MiB. If a long document exceeds its initial memory allocation, indexing retries once with a larger allocation within the total budget.
+- **Photo format detection** uses the file content, so a `.jpg` containing PNG or HEIC data can be parsed. Photos above 80 megapixels can be resized with a system image converter before parsing.
+
+## 0.4.8
+
+- **MCP 知识库接入**：MCP 客户端会收到只读使用说明；`folders` 支持 `limit` / `offset` 分页，大型目录不再一次返回全部子文件夹。
+- **移除与恢复单个文件**：桌面端、网页端和 CLI 均可从知识库移除单个文件，原文件保留在原位置。重启服务或重建索引后，该文件仍会被排除。可在文件设置中恢复，或用 `sag add` 指定同一文件路径恢复并重新索引。
+- **CHM 帮助文档**：`.chm` 文件直接加入即可搜索和问答，默认开启，无需先转换成 EPUB 或下载组件。目录层级保留为文档标题，没有目录的 CHM 按首页和链接顺序整理；支持 GBK、Big5 等旧编码，插图暂只保留替代文字。
+- **Windows 系统 OCR 兜底**：未安装 Docling 时，可对 PDF 中少量扫描页使用 Windows 系统 OCR；单份文档最多 20 页，纯扫描超过 8 页时回退 Docling。只识别文字，不重建版面、表格或公式；安装 Docling 后可手动重新索引升级。
+- **照片多模态解析**：新增独立开关，可用所选问答模型解析 JPG、PNG、WebP、GIF、BMP、TIFF 和 HEIC/HEIF 照片，PDF 仍按优先解析方式处理；默认图片提示词补充场景、主体、可见细节与图表描述，便于语义检索。
+- **聊天照片提问**：桌面端和网页端问答框支持粘贴、拖入或选择照片，每轮最多 4 张；网页端先上传到运行服务的主机。照片随问题交给支持图片输入的问答模型，并保留缩略图供回看。
 - **部分索引目录可用与状态提示**：文件夹因个别超大文件或监听上限处于部分索引状态时，CLI 仍可检索已索引文档，并在输出与错误流中提示跳过文件数。
 - **并行与预过滤精准匹配**：`sag -F` 与 `-E` 改用并行遍历、整文件预过滤与行级匹配，单次最大返回条数提升至 10000。
 - **扩展文件类型与自定义扩展名**：内置支持 SystemVerilog、Verilog、Hjson、FuseSoC 等硬件与系统代码格式及常见无后缀构建文件，`sag add --types` 支持任意有效纯文本扩展名并自动过滤二进制文件。
 - **CLI 本地快速检索与原生 stdio MCP**：`sag` 新增 `--fast` / `--mode`（本地 FTS5 零模型检索）与 `--hops` 跳数控制；新增 `sag mcp --stdio` 本地接入命令及 MCP `match` 工具。
 - **代码符号检索与精准切片**：代码文件按函数、结构体、类与模块声明切片并保留符号标题，同时索引驼峰、下划线子词与相对路径。
 - **PDF 按页选择性 OCR 与决策结果缓存**：混合 PDF 仅对需要 OCR 的页面抽取子集并回拼；重复决策检索按索引版本与鉴权配置缓存结果，并支持可配置的 Hop-0 早停阈值。
-- **CHM 帮助文档**：`.chm` 文件直接加入即可搜索和问答，默认开启，无需先转换成 EPUB 或下载组件。目录层级保留为文档标题，没有目录的 CHM 按首页和链接顺序整理；支持 GBK、Big5 等旧编码，插图暂只保留替代文字。
-- **MCP 知识库接入**：MCP 客户端会收到只读使用说明；`folders` 支持 `limit` / `offset` 分页，大型目录不再一次返回全部子文件夹。
-- **Windows 系统 OCR 兜底**：未安装 Docling 时，可对 PDF 中少量扫描页使用 Windows 系统 OCR；单份文档最多 20 页，纯扫描超过 8 页时回退 Docling。只识别文字，不重建版面、表格或公式；安装 Docling 后可手动重新索引升级。
-
-- **照片多模态解析**：新增独立开关，可用所选问答模型解析 JPG、PNG、WebP、GIF、BMP、TIFF 和 HEIC/HEIF 照片，PDF 仍按优先解析方式处理；默认图片提示词补充场景、主体、可见细节与图表描述，便于语义检索。
-- **聊天照片提问**：桌面端和网页端问答框支持粘贴、拖入或选择照片，每轮最多 4 张；网页端先上传到运行服务的主机。照片随问题交给支持图片输入的问答模型，并保留缩略图供回看。
-- **Markdown 编辑器插入图片**：可粘贴或点击工具栏插图，图片保存到文档旁的 `assets/` 目录并以相对路径引用；支持 PNG、JPEG、GIF、WebP 和 SVG，单张不超过 20 MiB。
 
 ### English
 
-- **New folder**: On desktop, right-click a folder or an empty area inside a folder to create a subfolder. You stay on the current page and the sidebar expands to show the new folder.
+- **MCP knowledge-base access**: MCP clients receive read-only usage instructions, and `folders` supports `limit` / `offset` pagination so large directories no longer return every subfolder at once.
+- **Remove and restore individual files** from the knowledge base on desktop, web, or the CLI. The original file stays in place and remains excluded across restarts and reindexing. Restore it from **File settings** or run `sag add` with the same file path to index it again.
+- **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
+- **Windows system OCR fallback** recognizes a few scanned PDF pages when Docling is unavailable: up to 20 pages per document, with pure scans over 8 pages falling back to Docling. It recognizes text only, without rebuilding layout, tables or formulas; install Docling and reindex to upgrade later.
+- **Photo parsing with a vision model** adds an independent switch for JPG, PNG, WebP, GIF, BMP, TIFF and HEIC/HEIF photos while PDFs keep the preferred parser. The default image prompt now describes the scene, main subjects, visible details and charts for semantic search.
+- **Ask about photos in chat**: the desktop and web composers accept pasted, dropped or selected photos, up to four per turn; the web workspace uploads them to the host first. Photos are sent to a vision-capable answer model with the question and stay available as thumbnails.
 - **Searchable partial indexes with warnings**: When a folder is partially indexed due to oversized files or watcher limits, the CLI can still search all indexed documents and reports skipped-file warnings in JSON output and stderr.
 - **Parallel prefiltered exact and regex matching**: `sag -F` and `-E` now use parallel traversal with whole-file prefiltering and raise the maximum result limit to 10,000.
 - **Expanded file types and custom extensions**: Added built-in support for SystemVerilog, Verilog, Hjson, FuseSoC, and common extensionless build files; `sag add --types` accepts any valid plain-text extension with NUL-byte binary sniffing.
 - **Fast local CLI search and stdio MCP**: Added `--fast` / `--mode` (local FTS5 search without a decision model) and `--hops` hop control to `sag`, along with `sag mcp --stdio` and the MCP `match` tool.
 - **Code-aware tokenization and symbol headings**: Source files are chunked along function, struct, class, and module declarations with symbol headings, alongside camelCase/snake_case sub-tokens and relative-path titles.
 - **Selective per-page PDF OCR splicing and decision cache**: Mixed PDFs send only OCR-needed pages and splice results back into page markers; repeated decision searches cache results per index version and credential config with optional Hop-0 early exit.
-- **CHM help files** can be added directly for search and answers, enabled by default with no EPUB conversion or component download. The table of contents becomes the heading structure, CHM files without one follow the home page and its links, and legacy encodings such as GBK and Big5 are supported. Images keep only their alternative text for now.
-- **MCP knowledge-base access**: MCP clients receive read-only usage instructions, and `folders` supports `limit` / `offset` pagination so large directories no longer return every subfolder at once.
-- **Windows system OCR fallback** recognizes a few scanned PDF pages when Docling is unavailable: up to 20 pages per document, with pure scans over 8 pages falling back to Docling. It recognizes text only, without rebuilding layout, tables or formulas; install Docling and reindex to upgrade later.
-
-- **Photo parsing with a vision model** adds an independent switch for JPG, PNG, WebP, GIF, BMP, TIFF and HEIC/HEIF photos while PDFs keep the preferred parser. The default image prompt now describes the scene, main subjects, visible details and charts for semantic search.
-- **Ask about photos in chat**: the desktop and web composers accept pasted, dropped or selected photos, up to four per turn; the web client uploads them to the host running the service first. Photos go to a vision-capable model with the question, and thumbnails stay visible for review.
-- **Insert images in the Markdown editor** by pasting or using the toolbar. Images are saved to an `assets/` folder beside the document and referenced by relative path; PNG, JPEG, GIF, WebP and SVG are supported up to 20 MiB each.
 
 ## 0.4.7
 
