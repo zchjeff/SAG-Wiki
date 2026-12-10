@@ -1,0 +1,37 @@
+/* Syntax highlighting tokens produced by lowlight (highlight.js grammars). */
+:root{
+ --syntax-keyword:#8250df;
+ --syntax-string:#0a7d4f;
+ --syntax-number:#b35900;
+ --syntax-title:#0550ae;
+ --syntax-builtin:#953800;
+ --syntax-meta:#6e7781;
+ --syntax-deletion-bg:#ffebe9;
+ --syntax-deletion-ink:#82071e;
+ --syntax-addition-bg:#dafbe1;
+ --syntax-addition-ink:#116329;
+}
+[data-theme="dark"]{
+ --syntax-keyword:#d2a8ff;
+ --syntax-string:#7ee787;
+ --syntax-number:#ffa657;
+ --syntax-title:#79c0ff;
+ --syntax-builtin:#ffa657;
+ --syntax-meta:#8b949e;
+ --syntax-deletion-bg:#67060c;
+ --syntax-deletion-ink:#ffdcd7;
+ --syntax-addition-bg:#033a16;
+ --syntax-addition-ink:#aff5b4;
+}
+.hljs-comment,.hljs-quote{color:var(--color-muted);font-style:italic}
+.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-section,.hljs-link{color:var(--syntax-keyword)}
+.hljs-string,.hljs-attr,.hljs-template-tag,.hljs-template-variable,.hljs-regexp{color:var(--syntax-string)}
+.hljs-number,.hljs-symbol,.hljs-bullet{color:var(--syntax-number)}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-name,.hljs-selector-id,.hljs-selector-class{color:var(--syntax-title)}
+.hljs-built_in,.hljs-type,.hljs-class .hljs-title{color:var(--syntax-builtin)}
+.hljs-meta,.hljs-meta .hljs-keyword{color:var(--syntax-meta)}
+.hljs-variable,.hljs-params,.hljs-subst{color:var(--color-ink)}
+.hljs-deletion{background:var(--syntax-deletion-bg);color:var(--syntax-deletion-ink)}
+.hljs-addition{background:var(--syntax-addition-bg);color:var(--syntax-addition-ink)}
+.hljs-emphasis{font-style:italic}
+.hljs-strong{font-weight:600}

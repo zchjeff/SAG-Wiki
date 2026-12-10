@@ -47,8 +47,10 @@
  }
 
  function position(){
-  const {from}=editor.state.selection;
-  const start=editor.view.coordsAtPos(from);
+  if(!editor.isEditable)return;
+  let start;
+  try{start=editor.view.coordsAtPos(editor.state.selection.from);}
+  catch{visible=false;return;}
   const width=box?.offsetWidth||220;
   const height=box?.offsetHeight||40;
   left=Math.min(Math.max(start.left,width/2+10),window.innerWidth-width/2-10);

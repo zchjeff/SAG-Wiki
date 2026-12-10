@@ -1,6 +1,7 @@
 import {PeleError, render} from 'pele';
 import DOMPurify from 'dompurify';
-import CodeBlock from '@tiptap/extension-code-block';
+import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+import {lowlight} from './code-highlight';
 import {get} from 'svelte/store';
 import {t} from './i18n';
 import './mermaid.css';
@@ -23,7 +24,9 @@ export function mermaidPreview(source:string,idPrefix=`sag-mermaid-${++diagramId
 }
 
 // Keep the editable code in the document model; the preview is only a node view.
-export const MermaidCodeBlock=CodeBlock.extend({addNodeView(){return ({node,editor,getPos})=>{
+export const MermaidCodeBlock=CodeBlockLowlight.extend({
+ addOptions(){return{...this.parent!(),lowlight,defaultLanguage:'plaintext'}},
+ addNodeView(){return ({node,editor,getPos})=>{
  const isMermaid=node.attrs.language?.toLowerCase()==='mermaid';
  const pre=document.createElement('pre'),code=pre.appendChild(document.createElement('code'));
  if(node.attrs.language)code.className=`language-${node.attrs.language}`;

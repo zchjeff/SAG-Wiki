@@ -8,6 +8,7 @@ import './prototype.css';
 import './app.css';
 import './native.css';
 import './styles/search.css';
+import './styles/syntax.css';
 import './components/settings.css';
 mount(web?WebApp:new URLSearchParams(location.search).has('quick-search')?QuickSearch:App,{target:document.getElementById('app')!});
 

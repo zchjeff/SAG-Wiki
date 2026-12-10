@@ -3,7 +3,7 @@ import {mermaidPreview} from './mermaid';
 import {get} from 'svelte/store';
 import {t} from './i18n';
 import type {AnswerFigure,Candidate,ToolCallRecord,ReasoningBlock} from './types';
-import {getHTMLFromFragment,getSchema,type JSONContent} from '@tiptap/core';import {Node as ProseMirrorNode} from '@tiptap/pm/model';import StarterKit from '@tiptap/starter-kit';import {MarkdownManager}from '@tiptap/markdown';import {BoundedTableKit,BoundedTaskList,TaskItem,ReadHtmlAlignment,Subscript,Superscript} from './markdown-extensions';import {splitMarkdown} from './markdown-chunks';import Image from '@tiptap/extension-image';import DOMPurify from 'dompurify';import{api}from './api';import{dirname}from './domain';import{mathExtensions}from './math';
+import {getHTMLFromFragment,getSchema,type JSONContent} from '@tiptap/core';import {Node as ProseMirrorNode} from '@tiptap/pm/model';import StarterKit from '@tiptap/starter-kit';import {MarkdownManager}from '@tiptap/markdown';import {BoundedTableKit,BoundedTaskList,TaskItem,ReadHtmlAlignment,Subscript,Superscript} from './markdown-extensions';import {splitMarkdown} from './markdown-chunks';import Image from '@tiptap/extension-image';import DOMPurify from 'dompurify';import{api}from './api';import{dirname}from './domain';import{mathExtensions}from './math';import{highlightHtml}from './code-highlight';
 export const LocalImage=Image.extend({renderHTML({node,HTMLAttributes}){return['img',{...HTMLAttributes,src:'',alt:node.attrs.alt||get(t)('图片'),'data-source':node.attrs.src}]}});
 const extensions=[StarterKit,...BoundedTableKit,LocalImage.configure({inline:true}),ReadHtmlAlignment,Subscript,Superscript,BoundedTaskList,TaskItem.configure({nested:true}),...mathExtensions];const parser=new MarkdownManager({extensions});
 // generateHTML rebuilds the schema on every call; documents render in many pieces.
@@ -126,13 +126,20 @@ export function renderMarkdownPiece(text:string,links:LinkDefinition[]|Definitio
 export function markdownTokens(text:string){return parser.instance.lexer(text)}
 export function finishHtml(html:string):string{
  html=DOMPurify.sanitize(html,{ADD_ATTR:['data-source','data-tex']});
- if(!/class="language-mermaid"/i.test(html))return html;
+ if(!/class="[^"]*language-/i.test(html))return html;
  const doc=new DOMParser().parseFromString(html,'text/html');
- for(const code of doc.querySelectorAll('pre > code')){
-  if(!/^language-mermaid$/i.test(code.className))continue;
+ for(const code of doc.querySelectorAll('code')){
+  const language=/\blanguage-([\w+#.-]+)/i.exec(code.className)?.[1]??'';
+  if(!language||/^mermaid$/i.test(language))continue;
+  const highlighted=highlightHtml(code.textContent??'',language);
+  if(highlighted){code.innerHTML=highlighted;code.classList.add('hljs');}
+ }
+ for(const code of doc.querySelectorAll('code')){
+  if(!/\blanguage-mermaid\b/i.test(code.className))continue;
   const preview=mermaidPreview(code.textContent!);
-  if(preview.classList.contains('mermaid-error'))code.parentElement!.after(preview);
-  else code.parentElement!.replaceWith(preview);
+  const block=code.closest('pre')??code;
+  if(preview.classList.contains('mermaid-error'))block.after(preview);
+  else block.replaceWith(preview);
  }
  return doc.body.innerHTML;
 }
