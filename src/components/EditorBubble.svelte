@@ -19,6 +19,8 @@
  let linkOpen=false;
  let inTable=false;
  let collapsed=false;
+ let align='';
+ let headerRow=false;
 
  $:if(!enabled)visible=false;
 
@@ -26,6 +28,8 @@
   active=['bold','italic','strike','code','link'].filter(name=>editor.isActive(name));
   inTable=editor.isActive('table');
   collapsed=editor.state.selection.empty;
+  align=String(editor.getAttributes('tableCell').align??editor.getAttributes('tableHeader').align??'');
+  headerRow=editor.isActive('tableHeader');
   position();
  }
 
@@ -64,7 +68,7 @@
   refresh();
  }
 
- function table(action:'rowAbove'|'rowBelow'|'columnLeft'|'columnRight'|'deleteRow'|'deleteColumn'|'deleteTable'){
+ function table(action:'rowAbove'|'rowBelow'|'columnLeft'|'columnRight'|'deleteRow'|'deleteColumn'|'deleteTable'|'alignLeft'|'alignCenter'|'alignRight'|'headerRow'){
   const chain=editor.chain().focus();
   switch(action){
    case'rowAbove':chain.addRowBefore().run();break;
@@ -74,6 +78,10 @@
    case'deleteRow':chain.deleteRow().run();break;
    case'deleteColumn':chain.deleteColumn().run();break;
    case'deleteTable':chain.deleteTable().run();break;
+   case'alignLeft':chain.setCellAttribute('align','left').run();break;
+   case'alignCenter':chain.setCellAttribute('align','center').run();break;
+   case'alignRight':chain.setCellAttribute('align','right').run();break;
+   case'headerRow':chain.toggleHeaderRow().run();break;
   }
   refresh();
  }
@@ -129,13 +137,18 @@
    <Button.Root type="button" class="bubble-text" title={$t("删除行")} aria-label={$t("删除行")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('deleteRow')}>{$t("删除行")}</Button.Root>
    <Button.Root type="button" class="bubble-text" title={$t("删除列")} aria-label={$t("删除列")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('deleteColumn')}>{$t("删除列")}</Button.Root>
    <Button.Root type="button" class="bubble-text" title={$t("删除表格")} aria-label={$t("删除表格")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('deleteTable')}>{$t("删除表格")}</Button.Root>
+   <span class="bubble-divider" aria-hidden="true"></span>
+   <Button.Root type="button" class="bubble-button" title={$t("左对齐")} aria-label={$t("左对齐")} aria-pressed={align==='left'} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('alignLeft')}>{@html editorIcon('alignLeft')}</Button.Root>
+   <Button.Root type="button" class="bubble-button" title={$t("居中对齐")} aria-label={$t("居中对齐")} aria-pressed={align==='center'} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('alignCenter')}>{@html editorIcon('alignCenter')}</Button.Root>
+   <Button.Root type="button" class="bubble-button" title={$t("右对齐")} aria-label={$t("右对齐")} aria-pressed={align==='right'} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('alignRight')}>{@html editorIcon('alignRight')}</Button.Root>
+   <Button.Root type="button" class="bubble-button" title={$t("切换标题行")} aria-label={$t("切换标题行")} aria-pressed={headerRow} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>table('headerRow')}>{@html editorIcon('headerRow')}</Button.Root>
   </span>
  {/if}
 </div>
 {/if}
 
 <style>
- .editor-bubble{position:fixed;z-index:70;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 20px);padding:4px;border:1px solid var(--color-rule);border-radius:9px;background:var(--color-panel);box-shadow:0 8px 28px var(--color-shadow);transform:translate(-50%,-100%)}
+ .editor-bubble{position:fixed;z-index:70;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:2px;max-width:calc(100vw - 20px);padding:4px;border:1px solid var(--color-rule);border-radius:9px;background:var(--color-panel);box-shadow:0 8px 28px var(--color-shadow);transform:translate(-50%,-100%)}
  .editor-bubble.below{transform:translate(-50%,0)}
  .editor-bubble :global(.bubble-button){display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--color-secondary);cursor:pointer}
  .editor-bubble :global(.bubble-button:hover){background:var(--color-hover);color:var(--color-ink)}
