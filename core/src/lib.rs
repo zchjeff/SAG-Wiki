@@ -26,6 +26,8 @@ pub mod mcp;
 pub mod models;
 mod model_http;
 mod document_fold;
+mod editor_images;
+mod folders;
 pub mod notes;
 pub mod retrieval;
 pub mod sag2_v10;

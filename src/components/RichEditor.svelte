@@ -9,6 +9,7 @@
  import{icon}from '../lib/icons';
  import{MermaidCodeBlock}from '../lib/mermaid';
  import{imageFilesFrom,insertImageFiles,canInsertImages}from '../lib/editor-images';
+ import EditorImageButton from './EditorImageButton.svelte';
  import{dirname}from '../lib/domain';
  import{BoundedTableKit,BoundedTaskList,TaskItem}from '../lib/markdown-extensions';
  import{onMount,onDestroy}from 'svelte';import{Editor,Extension}from '@tiptap/core';import{Plugin,PluginKey}from '@tiptap/pm/state';import{Decoration,DecorationSet}from '@tiptap/pm/view';import{editorMatches}from '../lib/search-highlights';import type{TextMatch}from '../lib/search-highlights';import MatchNavigation from './MatchNavigation.svelte';import StarterKit from '@tiptap/starter-kit';import{Markdown}from '@tiptap/markdown';import Placeholder from '@tiptap/extension-placeholder';import{LocalImage,splitFrontmatter,protectHtml,restoreHtml,hydrateImages}from '../lib/markdown';
@@ -17,7 +18,6 @@
  let disposed=false;
  export let searchTerms:string[]=[];export let body='';export let path='';export let initialMatch=0;export let onChange:(body:string)=>void=()=>{};
  export let saved=true;export let onNotice:(message:string)=>void=()=>{};
- let imageInput:HTMLInputElement|null=null;
  let folded=false;
  let host:HTMLDivElement;let editor:Editor;let style='paragraph';let active:string[]=[];let canUndo=false,canRedo=false;
  const modelReady=performanceTrace?.stage('model');const original=splitFrontmatter(body);modelReady?.();
@@ -48,7 +48,6 @@
   try{return await insertImageFiles(editor,dirname(path),files,{position:at,notify:onNotice});}
   catch(error){onNotice($t(String(error)));return true;}
  }
- function pickedImages(event:Event){const input=event.currentTarget as HTMLInputElement;const files=[...(input.files??[])];input.value='';if(files.length)void insertImages(files);}
  onMount(()=>{const initialized=performanceTrace?.stage('editor-init');editor=new Editor({element:host,editable,extensions:[highlights,StarterKit.configure({codeBlock:false,link:{openOnClick:false}}),MermaidCodeBlock,Markdown,...BoundedTableKit,LocalImage,BoundedTaskList,TaskItem.configure({nested:true}),Placeholder.configure({placeholder:()=>$t("开始写作，也可以直接粘贴 Markdown…")})],content:protectHtml(original.body),contentType:'markdown',editorProps:{attributes:attributes(editable,$t("文档正文")),handlePaste:(_view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.clipboardData);if(files.length){event.preventDefault();void insertImages(files);return true}const text=event.clipboardData?.getData('text/plain');if(!text||event.clipboardData?.getData('text/html'))return false;event.preventDefault();editor.chain().focus().insertContent(text,{contentType:'markdown'}).run();return true},handleDrop:(view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.dataTransfer);if(!files.length)return false;event.preventDefault();void insertImages(files,view.posAtCoords({left:event.clientX,top:event.clientY})?.pos);return true;}},onUpdate:()=>{if(!editable)return;onChange(original.prefix+restoreHtml(editor.getMarkdown()));update();loadImages(path)},onSelectionUpdate:update,onTransaction:({editor:current})=>{const value=matchKey.getState(current.state)!;matchCount=value.matches.length;matchIndex=value.index;}});
  // Complete editor normalization (including its trailing paragraph) without treating it as a user edit.
  editor.view.dispatch(editor.state.tr.setMeta('preventUpdate',true).setMeta('addToHistory',false));
@@ -74,11 +73,7 @@
    <Button.Root type="button" title={$t("撤销")} aria-label={$t("撤销")} disabled={!canUndo} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>format('undo')}>{@html icon('undo')}</Button.Root>
    <Button.Root type="button" title={$t("重做")} aria-label={$t("重做")} disabled={!canRedo} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>format('redo')}>{@html icon('redo')}</Button.Root>
   </div>
-  <span class="toolbar-divider" aria-hidden="true"></span>
-  <div class="native-format-group">
-   <Button.Root type="button" title={$t("插入图片")} aria-label={$t("插入图片")} onmousedown={(e:MouseEvent)=>e.preventDefault()} onclick={()=>imageInput?.click()}>{@html icon('image')}</Button.Root>
-   <input bind:this={imageInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" multiple hidden onchange={pickedImages}/>
-  </div>
+  <EditorImageButton onFiles={files=>void insertImages(files)}/>
  </div>
 </div>{/if}
 <div hidden={folded}><MatchNavigation count={matchCount} index={matchIndex} onMove={step=>selectMatch(matchIndex+step)}/></div>

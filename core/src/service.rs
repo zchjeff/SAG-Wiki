@@ -1376,14 +1376,6 @@ fn load_image(path: String, state: &Arc<Service>, cancel: &CancellationToken) ->
         base64::engine::general_purpose::STANDARD.encode(bytes)
     ))
 }
-fn save_image(directory: String, name: Option<String>, data: String, state: &Arc<Service>) -> CommandResult<String> {
-    use base64::Engine;
-    // Base64 is 4/3 of the decoded size; reject early instead of decoding a huge payload.
-    if data.len() > 28 * 1024 * 1024 { return Err("图片超过 20 MiB".into()) }
-    let bytes = base64::engine::general_purpose::STANDARD.decode(data.as_bytes()).map_err(|_| "图片内容无效".to_string())?;
-    let file = state.store.save_image(Path::new(&directory), name.as_deref(), &bytes).map_err(error)?;
-    Ok(format!("assets/{file}"))
-}
 
 impl Service {
     pub fn open(data: PathBuf) -> anyhow::Result<Arc<Self>> {
@@ -1826,11 +1818,7 @@ impl Service {
             } => Out::Document(save_document(path, body, expected_hash, self)?),
             Op::AddRoot { path } => Out::Text(add_root(path, self)?),
             Op::CreateFolder { parent, name } => {
-                let path = self
-                    .store
-                    .create_folder(Path::new(&parent), &name)
-                    .map_err(error)?;
-                Out::Text(crate::store::path_text(&path).map_err(error)?)
+                Out::Text(crate::folders::create_text(&self.store, &parent, &name).map_err(error)?)
             }
             Op::AddRootWithOptions { path, options } => {
                 let directory = Path::new(&path).canonicalize().map_err(error)?;
@@ -2102,12 +2090,14 @@ impl Service {
                     .display()
                     .to_string(),
             ),
-Op::LoadImage { path } => {
+            Op::LoadImage { path } => {
                 let service = self.clone();
                 let cancel = app.cancel.clone();
                 Out::Text(tokio::task::spawn_blocking(move || load_image(path, &service, &cancel)).await.map_err(error)??)
             }
-            Op::SaveImage { directory, name, data } => Out::Text(save_image(directory, name, data, self)?),
+            Op::SaveImage { directory, name, data } => Out::Text(
+                crate::editor_images::save_base64(&self.store, &directory, name, &data).map_err(error)?,
+            ),
             Op::SaveNote { conversation_id, message_index, target, file_name, expected_hash, remember } => {
                 Out::Note(save_note(conversation_id, message_index, target, file_name, expected_hash, remember, self, app).await?)
             }

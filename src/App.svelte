@@ -7,6 +7,7 @@
  import {isLargeMarkdown} from './lib/large-document-policy';
  import {beginDocumentTrace,cancelDocumentTrace,afterDocumentPaint,type DocumentTrace} from './lib/document-performance';
  import {displayPath,sourceName,sourceFolder,citedNumbers,isHelpDocument} from './lib/domain';
+ import{loadEntries,persistExpanded,pruneFolders,revealFolder}from './lib/sidebar';
  import {t,setLanguage,language,languageOptions,interfaceLocales,translate} from './lib/i18n';
  import {externalLinkClick} from './lib/external-links';
  import {applyTheme,watchSystemTheme} from './lib/theme';
@@ -260,14 +261,7 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
     if(appDisposed||generation!==refreshGeneration)continue;
     const included=(path:string)=>!removed.some(directory=>inside(path,directory));
     const candidates=paths.filter(path=>included(path)&&nextRoots.some(root=>inside(path,root.path)));
-    const entries=(await Promise.all(candidates.map(async path=>{
-     try{return [path,await api<Entry[]>('list_entries',{path})] as const}
-     catch(error){
-      if(!/路径不可用|不在已添加的文件夹内|已从知识库移除|目录已从知识库移除/.test(String(error)))throw error;
-      return null;
-     }
-    }))).filter((entry):entry is readonly [string,Entry[]]=>entry!==null);
-    const lost=new Set(candidates.filter(path=>!entries.some(([loaded])=>loaded===path)));
+    const {entries,lost}=await loadEntries(candidates,path=>api<Entry[]>('list_entries',{path}));
     if(appDisposed||generation!==refreshGeneration)continue;
     if(workspaceSnapshotLoaded&&(indexing||nextStatus.tasks?.length)){
      const previous=new Set(files.map(file=>file.source_path??file.path));
@@ -281,8 +275,8 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
     if(stableFiles!==files)files=stableFiles;
     applyIndexStatus(nextStatus);
     if(indexProgress&&!nextStatus.tasks.some(task=>task.path===indexProgress?.path)&&!nextRoots.some(root=>root.path===indexProgress?.path&&root.status==='indexing'))indexProgress=null;
-    expanded=new Set([...expanded].filter(path=>!lost.has(path)&&included(path)&&nextRoots.some(root=>inside(path,root.path))));scopeExpanded=new Set([...scopeExpanded].filter(path=>!lost.has(path)&&included(path)));
-    if(lost.size)localStorage.setItem('sag.sidebar.expanded',JSON.stringify([...expanded]));
+    expanded=pruneFolders(expanded,lost,path=>included(path)&&nextRoots.some(root=>inside(path,root.path)));scopeExpanded=pruneFolders(scopeExpanded,lost,included);
+    if(lost.size)persistExpanded(expanded);
     scope=scope.filter(included);references=references.filter(included);
     const nextCache=Object.fromEntries(Object.entries(cache).filter(([path])=>!lost.has(path)&&included(path)));
     let cacheChanged=Object.keys(nextCache).length!==Object.keys(cache).length;
@@ -491,20 +485,8 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
  }
  function folderCreated(path:string){
   newFolderParent=null;
-  const root=roots.find(root=>inside(path,root.path));
-  const next=new Set(expanded);
-  if(root){
-   let current=dirname(path);
-   while(current&&inside(current,root.path)){
-    next.add(current);
-    if(current===root.path)break;
-    const parent=dirname(current);
-    if(parent===current)break;
-    current=parent;
-   }
-  }
-  expanded=next;
-  localStorage.setItem('sag.sidebar.expanded',JSON.stringify([...next]));
+  expanded=revealFolder(path,expanded,roots);
+  persistExpanded(expanded);
   void refresh().catch(e=>notify($t(String(e))));
   notify($t('文件夹已创建'));
  }
@@ -554,10 +536,11 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
  function scopeShow(){scopeDraft=[...scope];scopeExpanded=new Set(expanded);scopeOpen=true;menu=null}
  function scopeCheck(path:string){scopeDraft=scopeDraft.some(p=>inside(path,p))?scopeDraft.filter(p=>!inside(path,p)&&!inside(p,path)):normalizeScope([...scopeDraft,path]);}
  async function applyScope(){await stop();scope=normalizeScope(scopeDraft);scopeOpen=false;searched=false;results=[];summaryText='';summaryError='';summaryEvidence=[];summaryContext=null;}
+ const newFolderItem=(parent:string,closeMenu=false)=>({label:$t('新建文件夹'),glyph:'plus',run:()=>{if(closeMenu)menu=null;newFolderParent=parent}});
  function showBlankFileMenu(event:MouseEvent){
   const items=[
    {label:$t('新建文档'),glyph:'plus',run:()=>{void create()}},
-   ...(!web&&selected?[{label:$t('新建文件夹'),glyph:'plus',run:()=>{newFolderParent=selected}}]:[]),
+   ...(!web&&selected?[newFolderItem(selected)]:[]),
    ...(!selected?[{label:$t('导入数据'),glyph:'folder-up',run:()=>{folderPickerTab='imports';folderPickerDirectory='';folderPickerOpen=true}}]:[]),
    {label:$t('接收分享'),glyph:'download',run:()=>{shareDialog={path:'',code:'',directory:selected}}}
   ];
@@ -582,7 +565,7 @@ let previewDocument:Document|null=null,previewInitialMatch=0,previewLoading=fals
   });
   if(!web&&file)items.push({label:$t("打开原文件"),glyph:'externalLink',run:()=>api('open_source_file',{path}).catch(e=>notify($t(String(e))))});
   if(!web)items.push({label:mac?$t("在 Finder 中打开"):$t("在文件资源管理器中打开"),glyph:'folder',run:()=>api('reveal_path',{path}).catch(e=>notify($t(String(e))))});
-  if(!web&&!file)items.push({label:$t("新建文件夹"),glyph:'plus',run:()=>{menu=null;newFolderParent=path}});
+  if(!web&&!file)items.push(newFolderItem(path,true));
   const trigger=(e.target as Element).closest<HTMLElement>('button')||(e.currentTarget as HTMLElement).querySelector<HTMLElement>('button')!;const rect=trigger.getBoundingClientRect();menu={x:Math.min(e.clientX||rect.left,innerWidth-240),y:Math.min((e.clientY||rect.bottom)+8,innerHeight-items.length*38-12),trigger,items};
  }
  async function folderQuery(path:string,next:string,file=false){if(!await protect())return false;nextDocumentReadRequest();await stop(next==='ask'?'ask':'search');if(next==='ask'){helpMode=false;editingMessage=null;conversation=null;pending=null;ask='';resetDraftPhotos();references=file?[path]:[];draft=null;error='';}scope=[path];searched=false;view=next;menu=null;await tick();if(next==='ask')askInput?.focus();else searchInput?.focus();return true;}
