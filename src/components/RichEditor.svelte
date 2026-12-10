@@ -18,6 +18,7 @@
  import EditorFindBar from './EditorFindBar.svelte';
  import EditorBubble from './EditorBubble.svelte';
  import EditorImageTools from './EditorImageTools.svelte';
+ import EditorCodeTools from './EditorCodeTools.svelte';
  import{DocumentFind,findKey}from '../lib/editor-find';
  import{dirname}from '../lib/domain';
  import{BoundedTableKit,BoundedTaskList,TaskItem}from '../lib/markdown-extensions';
@@ -28,7 +29,7 @@
  export let searchTerms:string[]=[];export let body='';export let path='';export let initialMatch=0;export let onChange:(body:string)=>void=()=>{};
  export let saved=true;export let onNotice:(message:string)=>void=()=>{};
  let folded=false;
- let sourceMode=false,sourceText='';
+ let sourceMode=false,sourceText='';let savedSelection:{from:number;to:number}|null=null;
  let host:HTMLDivElement;let editor:Editor;let style='paragraph';let active:string[]=[];let canUndo=false,canRedo=false;
  const modelReady=performanceTrace?.stage('model');const initial=splitFrontmatter(body);let prefix=initial.prefix;modelReady?.();
  $:formatGroups=[
@@ -62,6 +63,7 @@
  function toggleSource(){
   if(!editor)return;
   if(!sourceMode){
+   savedSelection={from:editor.state.selection.from,to:editor.state.selection.to};
    sourceText=prefix+restoreHtml(editor.getMarkdown());
    editor.view.dispatch(editor.state.tr.setMeta(findKey,{term:''}));
    sourceMode=true;
@@ -70,7 +72,7 @@
   const next=splitFrontmatter(sourceText);prefix=next.prefix;
   editor.commands.setContent(protectHtml(next.body),{contentType:'markdown',emitUpdate:false});
   sourceMode=false;
-  void tick().then(()=>{loadImages(path);update();if(editable)editor.commands.focus();});
+  void tick().then(()=>{loadImages(path);update();if(editable){const size=editor.state.doc.content.size;const at=Math.min(savedSelection?.from??1,Math.max(0,size-1));const to=Math.min(savedSelection?.to??at,Math.max(at,size-1));editor.commands.setTextSelection({from:at,to});editor.commands.focus();}});
   onChange(prefix+restoreHtml(editor.getMarkdown()));
  }
  onMount(()=>{const initialized=performanceTrace?.stage('editor-init');editor=new Editor({element:host,editable,extensions:[highlights,DocumentFind,StarterKit.configure({codeBlock:false,link:{openOnClick:false}}),MermaidCodeBlock,Markdown,...BoundedTableKit,LocalImage,...mathExtensions,BoundedTaskList,TaskItem.configure({nested:true}),Placeholder.configure({placeholder:()=>$t("开始写作，也可以直接粘贴 Markdown…")})],content:protectHtml(initial.body),contentType:'markdown',editorProps:{attributes:attributes(editable,$t("文档正文")),handlePaste:(_view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.clipboardData);if(files.length){event.preventDefault();void insertImages(files);return true}const text=event.clipboardData?.getData('text/plain');if(!text||event.clipboardData?.getData('text/html'))return false;event.preventDefault();const rows=tableRowsFromText(text);if(rows)editor.chain().focus().insertContent(tableHtmlFromRows(rows)).run();else editor.chain().focus().insertContent(text,{contentType:'markdown'}).run();return true},handleDrop:(view,event)=>{if(!editable)return false;const files=imageFilesFrom(event.dataTransfer);if(!files.length)return false;event.preventDefault();void insertImages(files,view.posAtCoords({left:event.clientX,top:event.clientY})?.pos);return true;}},onUpdate:()=>{if(!editable)return;onChange(prefix+restoreHtml(editor.getMarkdown()));update();loadImages(path)},onSelectionUpdate:update,onTransaction:({editor:current})=>{const value=matchKey.getState(current.state)!;matchCount=value.matches.length;matchIndex=value.index;}});
@@ -109,3 +111,4 @@
 <DocumentOutline><div bind:this={host} id="rich-editor" hidden={folded||sourceMode} style:display={folded||sourceMode?'none':undefined}></div>{#if sourceMode}<EditorSource value={sourceText} {editable} onInput={sourceChanged}/>{/if}{#if editor}<DocumentFold editor={editor.view.dom} {path} bind:active={folded}/>{/if}</DocumentOutline>
 {#if editor}<EditorBubble {editor} enabled={editable&&!sourceMode}/>{/if}
 {#if editor}<EditorImageTools {editor} {path} {saved} enabled={editable&&!sourceMode} {onNotice}/>{/if}
+{#if editor}<EditorCodeTools {editor} enabled={editable&&!sourceMode}/>{/if}

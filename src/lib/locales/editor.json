@@ -56,7 +56,10 @@
     "替换": "取代",
     "替换内容": "取代內容",
     "全部替换": "全部取代",
-    "已替换 {value0} 处": "已取代 {value0} 處"
+    "已替换 {value0} 处": "已取代 {value0} 處",
+    "键盘快捷键": "鍵盤快速鍵",
+    "代码语言": "程式語言",
+    "纯文本": "純文字"
   },
   "en": {
     "源码": "Source",
@@ -114,7 +117,10 @@
     "替换": "Replace",
     "替换内容": "Replace with",
     "全部替换": "Replace all",
-    "已替换 {value0} 处": "Replaced {value0}"
+    "已替换 {value0} 处": "Replaced {value0}",
+    "键盘快捷键": "Keyboard shortcuts",
+    "代码语言": "Code language",
+    "纯文本": "Plain text"
   },
   "ja": {
     "源码": "ソース",
@@ -172,7 +178,10 @@
     "替换": "置換",
     "替换内容": "置換後",
     "全部替换": "すべて置換",
-    "已替换 {value0} 处": "{value0} 件置換しました"
+    "已替换 {value0} 处": "{value0} 件置換しました",
+    "键盘快捷键": "キーボードショートカット",
+    "代码语言": "コード言語",
+    "纯文本": "プレーンテキスト"
   },
   "ko": {
     "源码": "소스",
@@ -230,7 +239,10 @@
     "替换": "바꾸기",
     "替换内容": "바꿀 내용",
     "全部替换": "모두 바꾸기",
-    "已替换 {value0} 处": "{value0}개 바꿈"
+    "已替换 {value0} 处": "{value0}개 바꿈",
+    "键盘快捷键": "키보드 단축키",
+    "代码语言": "코드 언어",
+    "纯文本": "일반 텍스트"
   },
   "es": {
     "源码": "Código fuente",
@@ -288,6 +300,9 @@
     "替换": "Reemplazar",
     "替换内容": "Reemplazar con",
     "全部替换": "Reemplazar todo",
-    "已替换 {value0} 处": "Se reemplazaron {value0}"
+    "已替换 {value0} 处": "Se reemplazaron {value0}",
+    "键盘快捷键": "Atajos de teclado",
+    "代码语言": "Lenguaje del código",
+    "纯文本": "Texto sin formato"
   }
 }
