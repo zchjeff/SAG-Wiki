@@ -1,0 +1,24 @@
+/* Added by the editor extras; kept out of editor.css so upstream edits stay separate. */
+
+.native-editor-toolbar.source-mode .paragraph-control,
+.native-editor-toolbar.source-mode .native-format-group:not(.editor-extra-tools),
+.native-editor-toolbar.source-mode .toolbar-divider {
+  display: none;
+}
+
+#rich-editor .find-hit {
+  border-radius: 2px;
+  background: var(--color-selected);
+  color: var(--color-ink);
+  box-shadow: inset 0 -1px var(--color-muted);
+}
+
+#rich-editor .find-hit.active {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: none;
+}
+
+.document-sheet:has(.editor-source) .document-fold-controls {
+  display: none;
+}

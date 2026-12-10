@@ -6,13 +6,16 @@ import japanese from './locales/ja.json';
 import traditionalChinese from './locales/zh-TW.json';
 import korean from './locales/ko.json';
 import spanish from './locales/es.json';
+import editorExtras from './locales/editor.json';
 
 export const interfaceLocales=registry.languages;
 export type Language=keyof typeof interfaceLocales;
 export const defaultLanguage=registry.defaultLanguage as Language;
 export const languageOptions=(Object.keys(interfaceLocales) as Language[])
  .map(value=>({value,label:interfaceLocales[value].label}));
-const catalogs:Record<Language,Record<string,string>>={'zh-CN':chinese,'zh-TW':traditionalChinese,en:english,ja:japanese,ko:korean,es:spanish};
+const extras=editorExtras as Record<Language,Record<string,string>>;
+const merged=(catalog:Record<string,string>,locale:Language)=>({...extras[locale],...catalog});
+const catalogs:Record<Language,Record<string,string>>={'zh-CN':merged(chinese,'zh-CN'),'zh-TW':merged(traditionalChinese,'zh-TW'),en:merged(english,'en'),ja:merged(japanese,'ja'),ko:merged(korean,'ko'),es:merged(spanish,'es')};
 
 type Parameters=Record<string,unknown>;
 export const language=writable<Language>(defaultLanguage);
