@@ -1,5 +1,45 @@
 # 更新日志 / Changelog
 
+## 1.0.1
+
+- **新增「发现」页面**（自 1.0.0 起可用）。浏览近期资讯，按分类查找网站。订阅后，文章会自动保存到本地，方便离线阅读、搜索和提问。
+- **优化检索性能**，缩短搜索和问答时的检索等待时间。
+
+### English
+
+- **New Discover page** (available since 1.0.0). Browse recent stories and find websites by category. Subscribe to save articles locally for offline reading, search, and Q&A.
+- **Faster retrieval** reduces wait times in Search and Q&A.
+
+## 1.0.0
+
+- **大模型并行解析 PDF**：选用问答模型时，可在文件设置中将同一份 PDF 的并行页数设为 1–4。索引详情显示正在识别的页码，结果按原页序合并。
+- **发现**：新增发现页，支持浏览近期资讯、分类网站和搜索订阅源，根据语言自动匹配中英文内容。
+- **发布网站**：支持将本地 Markdown 文件夹发布为网站和 RSS，提供简洁列表、图文博客、知识库三种主题，支持自定义图标、密码保护和专属订阅链接，每小时自动同步文件的新增、修改和删除。
+- **订阅网站**：订阅的文章和图片自动保存到本地，支持离线阅读、搜索和问答，每小时增量同步，保留用户已编辑的内容。
+- **本地文件预览**：支持直接预览 PDF 原始排版、图片、音视频及常见文档，未索引的文件仍以灰色显示。
+- **文件排序**：支持按名称或修改时间排序。订阅和已发布的文件夹默认显示最近更新的文件，子文件夹按其中最近修改的文件排序。
+- **文件夹管理**：移除文件夹时可同时将原文件移入系统废纸篓或回收站。
+- **数学公式渲染修复**：修复多编号公式、OCR 识别异常及 HTML 表格内数学公式的显示问题。
+- **长文档与 Markdown 问答配图优化**：MinerU 单文档配图上限提升至 4,000 张，改善长文档配图缺失、图注错配和 Markdown 引用图片遗漏的问题。
+- **配置迁移**：可将应用设置、模型密钥、网站管理密钥和订阅凭证导出为备份，在新电脑导入。密码保护可选。
+- **模型设置支持自定义请求头**：问答模型和 Jev 模型卡片可填写额外的请求头（每行一个 `名称: 值`），用于要求 `x-opencode-session` 等协议头的第三方兼容接口；请求头随问答、测试连接、获取模型列表和图片解析发送，网页端不可见也不可修改。
+- 自建 Luna 决策模型可以使用完整的 `/v1/decisions` 地址测试连接，并为检索结果评分。([#238](https://github.com/Zleap-AI/SAG-Wiki/issues/238))
+
+### English
+
+- **Concurrent PDF parsing with answer models**: choose 1–4 pages to recognize at once in File settings. Index details show which pages are being recognized, and results are merged in their original page order.
+- **Discover**: Browse recent stories, explore websites by category and search for feeds, with content recommendations tailored to Chinese and English users.
+- **Website publishing**: Publish local Markdown folders as websites with RSS. Choose from three themes, customize icons, set passwords and create dedicated subscription links. File changes sync hourly.
+- **Website subscriptions**: Save articles and images locally for offline reading, search and Q&A. Hourly incremental updates preserve local edits.
+- **Local file previews**: Preview original PDF layouts, images, audio, video and common documents. Unindexed files remain gray.
+- **File sorting**: Sort by name or modification time. Subscribed and published folders show the newest files first by default. Subfolders are ordered by the most recently modified file inside them.
+- **Folder management**: Optionally move original files to the system trash when removing a folder.
+- **Math rendering fixes**: Improved rendering of multi-tag equations, OCR-generated formulas and equations inside HTML tables.
+- **Figure retrieval improvements**: Increased the MinerU limit to 4,000 figures per document and improved figure retrieval and caption matching for long documents and Markdown files.
+- **Configuration transfer**: Back up app settings, model keys, site management keys and subscription credentials and import them on another computer. Password protection is optional.
+- **Custom request headers in model settings**: the answer and Jev model cards accept extra request headers (one `Name: Value` per line) for OpenAI-compatible services that require headers such as `x-opencode-session`; the headers are sent with answers, connection tests, model list fetches and image parsing, and the web client cannot read or change them.
+- Self-hosted Luna decision models now support connection tests and retrieval scoring when configured with a full `/v1/decisions` endpoint. ([#238](https://github.com/Zleap-AI/SAG-Wiki/issues/238))
+
 ## 0.4.11
 
 - **新建文件夹**：桌面端右键文件夹或在文件夹空白处右键，可直接新建子文件夹；创建后停留在当前页面，侧栏自动展开并显示新文件夹。
@@ -16,6 +56,14 @@
 - **Markdown 本地图片进入回答**：源文档中的相对路径图片会显示在回答的图片来源中；外部链接图片仍然不会自动加载。
 - **图片与转换结果同批发布**：图片保存在转换目录旁的 `.sag-figures`，与正文一起发布和清理；回答引用过的图片另存应用数据目录的私有副本，清空对话或清除所有数据时一并删除。
 - **笔记保留引用图片**：保存为笔记时，引用的图片复制到笔记旁的 `.assets` 目录，并在正文后列出，笔记可单独阅读。
+- **问答附图内嵌模式与流式实时显示**：插图默认按编号或引用位置内嵌到对应段落和表格下方，可在「设置 → 问答设置 → 插图显示」切换至文末图库；回答流式输出期间实时显示引用图片，内嵌模式随段落、列表项与表格完成即时落位且保持平滑不闪烁。
+- **本地 MinerU 命令行解析**：文档解析设置新增“本地 MinerU”选项，无需密钥或上传文件即可调用本机 MinerU 4（`mineru-kit`）与 MinerU 2/3（`mineru`）解析文档，自动识别命令代际并复用本地图片资源管理；网页端禁止修改或测试本机命令。
+- **大型 Markdown 文档渐进阅读**：从文件列表以查看模式打开大型 Markdown 文档时改用渐进阅读器按需加载，点击编辑时再加载富文本编辑器且不重复读取正文。
+- **单文件重新索引与导入文件**：文件列表支持对单个文件强制重新解析与索引（保留健康索引直至替换完成），支持直接向已加入的文件夹或子目录导入本地文件，同时增强服务通信帧容错与 Windows 图片路径兼容。
+- **数学公式渲染与文档编辑修复**：打开 Markdown 文档的查看与编辑模式现在直接渲染行内与独立数学公式（编辑模式下双击可原地修改 TeX 并保留原分隔符）；修复了问答与阅读视图中带尾随编号/标点的公式跨段吞并、行内 `$$…$$`/`\[…\]`、`$ … $`、数字公式、有序列表和表格内公式、`<…>` 原文保护误转代码块、大文档公式段落回退源码以及搜索高亮破坏公式结构等问题。
+- **思考过程保持稳定**：推理模型在思考阶段重复返回空正文增量时，界面不再在“思考中”和“正在生成回答”之间反复切换，当前思考块保持展开，不再反复收起和重放展开动画。
+- **长对话不再反复压缩上下文**：本轮已取得工具证据、上下文接近预算但仍能容纳时，应用停止继续检索并依据已有证据作答，不再把本轮证据压成摘要后重新检索，减少问答等待时间。
+- **MCP 工具参数恢复与大结果分页**。SAG 在确认前检查工具参数是否为 JSON 对象，格式有误时把原因交给模型修正。外部 MCP 的大结果先返回预览，符合大小限制的完整结果会保存在本地，供模型按需分页读取。
 
 ### English
 
@@ -23,6 +71,14 @@
 - **Local Markdown pictures in answers**: relative images of source documents appear among an answer's figures; external image links are still never loaded automatically.
 - **Pictures publish with the converted text**: they live in `.sag-figures` beside converted files and are replaced or removed together with the text. Pictures cited by an answer are also copied into the application data directory and removed when conversations or all data are cleared.
 - **Notes keep cited pictures**: saving an answer as a note copies its pictures into an `.assets` folder beside the note and lists them after the answer, so the note reads on its own.
+- **Inline figure display and live figure streaming**: Figures appear inline beneath matching paragraphs, list items or tables by default. Choose **Gallery** in **Settings → Chat settings → Figure display** to group them below the answer. Cited figures stream live during answer generation—appearing in the gallery immediately and promoting inline beneath settled blocks without flicker or reloads.
+- **Local MinerU CLI parsing**: document parsing settings add a **Local MinerU** provider that runs locally installed MinerU 4 (`mineru-kit`) or MinerU 2/3 (`mineru`) without API keys or cloud uploads, with automatic generation detection and shared local figure storage; web clients are blocked from modifying or testing local commands.
+- **Progressive reading for large Markdown files**: opening large Markdown files from the Files view in view mode now uses the progressive reader and defers `RichEditor` initialization until editing is requested without re-reading the document.
+- **Per-file reindexing and file import**: files can be individually re-converted and reindexed without erasing healthy index entries, local files can be imported directly into registered folders and subfolders, and wire framing resilience plus Windows figure path handling are improved.
+- **Math formula rendering and Markdown editor fixes**: opening Markdown files now renders inline and display formulas in both View and Edit modes (double-click in Edit mode to edit TeX in place while preserving delimiters); fixed cross-block swallowing on display formulas with trailing tags or punctuation, inline `$$…$$`/`\[…\]`, inner-spaced `$ … $`, numeric inline math, formulas inside ordered lists and tables, angle-bracket expressions inside display math, large-document source fallback on math-heavy sections, and search highlights mutating KaTeX markup.
+- **Steady thinking panel**: when a reasoning model repeats empty content deltas during the thinking phase, the interface no longer flips between "thinking" and "generating answer" on every chunk, and the current thinking block stays open instead of collapsing and replaying its animation.
+- **No repeated compaction in long turns**: when a turn already has tool evidence and the context is close to the budget but still fits, the app stops retrieving and answers from that evidence instead of summarizing the evidence away and fetching the same files again, reducing the wait for an answer.
+- **MCP argument recovery and large results**. SAG checks that tool arguments are a JSON object before requesting confirmation and reports invalid arguments to the model for correction. Large external MCP results are previewed first, with eligible full results saved locally for paginated reads.
 
 ## 0.4.9
 

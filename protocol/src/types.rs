@@ -99,6 +99,8 @@ pub struct Entry {
     pub name: String,
     pub directory: bool,
     pub symlink: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modified_ms: Option<u64>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EntrySearch {
@@ -219,6 +221,11 @@ pub struct ModelConfig {
     pub auth_mode: ModelAuthMode,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasoning_effort: Option<ReasoningEffort>,
+    /// Extra request headers for OpenAI-compatible gateways that require them.
+    /// `None` means the settings came from a client that does not know the
+    /// field; saving then keeps the stored headers instead of clearing them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headers: Option<BTreeMap<String, String>>,
 }
 impl Default for ModelConfig {
     fn default() -> Self {
@@ -229,6 +236,7 @@ impl Default for ModelConfig {
             has_key: false,
             auth_mode: ModelAuthMode::Bearer,
             reasoning_effort: None,
+            headers: None,
         }
     }
 }
@@ -534,6 +542,7 @@ impl Default for Settings {
                 has_key: false,
                 auth_mode: ModelAuthMode::Bearer,
                 reasoning_effort: None,
+                headers: None,
             },
             retrieval: Retrieval::default(),
             theme: "light".into(),
@@ -706,6 +715,10 @@ pub struct Progress {
     pub reasoning_block: Option<ReasoningBlock>,
     pub count: usize,
     pub tool: Option<ToolProgress>,
+    /// Newly retrieved passages (with figure metadata attached) streamed as each
+    /// tool call finishes so citations and figure galleries can render live.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evidence: Vec<Candidate>,
 }
 
 #[cfg(test)]

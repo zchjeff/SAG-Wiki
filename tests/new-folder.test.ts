@@ -66,7 +66,7 @@ it('文件夹空白处菜单可新建文件夹，成功后仍停留在该文件�
  await vi.waitFor(()=>expect([...document.querySelectorAll('.simple-file-row')].some(row=>row.textContent?.includes('nested'))).toBe(true));
  document.querySelector<HTMLElement>('.folder-browser')!.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:500,clientY:450,cancelable:true}));
  await tick();
- expect(menuItems().map(item=>item.textContent?.trim())).toEqual(['新建文档','新建文件夹','接收分享']);
+ expect(menuItems().map(item=>item.textContent?.trim())).toEqual(['新建文档','新建文件夹','添加文件','接收分享']);
  menuItems().find(item=>item.textContent==='新建文件夹')!.click();
  await vi.waitFor(()=>expect(document.querySelector('[role="dialog"]')?.textContent).toContain('新建文件夹'));
  await submitFolderName('日报');

@@ -2062,3 +2062,261 @@ fn snapshot_pruning_keeps_only_cited_copies() {
     assert!(Path::new(&cited.path).is_file());
     assert!(!Path::new(&uncited.path).exists());
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn importing_files_copies_them_into_a_library_folder_without_overwriting() {
+    let (dir, client, server) = start().await;
+    let notes = dir.path().join("notes");
+    std::fs::create_dir(&notes).unwrap();
+    call(&client, Operation::AddRoot { path: notes.display().to_string() }).await;
+    let outside = dir.path().join("outside");
+    std::fs::create_dir(&outside).unwrap();
+    let source = outside.join("report.pdf");
+    std::fs::write(&source, b"first").unwrap();
+    let Output::Strings(created) = call(
+        &client,
+        Operation::ImportFiles { root: notes.display().to_string(), paths: vec![source.display().to_string()] },
+    )
+    .await
+    else {
+        panic!("import must report the created files")
+    };
+    assert_eq!(created.len(), 1);
+    let copied = Path::new(&created[0]);
+    assert_eq!(copied.parent().unwrap().canonicalize().unwrap(), notes.canonicalize().unwrap());
+    assert_eq!(std::fs::read(copied).unwrap(), b"first");
+    // The original stays where it was.
+    assert!(source.is_file());
+
+    // A second import of the same name never overwrites the indexed copy.
+    std::fs::write(&source, b"second").unwrap();
+    let Output::Strings(again) = call(
+        &client,
+        Operation::ImportFiles { root: notes.display().to_string(), paths: vec![source.display().to_string()] },
+    )
+    .await
+    else {
+        panic!("import must report the created files")
+    };
+    assert_ne!(again[0], created[0]);
+    assert_eq!(std::fs::read(copied).unwrap(), b"first");
+    assert!(Path::new(&again[0]).file_name().unwrap().to_string_lossy().contains("(2)"));
+
+    // A file already inside the folder is indexed in place, not duplicated.
+    let Output::Strings(in_place) = call(
+        &client,
+        Operation::ImportFiles { root: notes.display().to_string(), paths: vec![created[0].clone()] },
+    )
+    .await
+    else {
+        panic!("import must report the created files")
+    };
+    assert_eq!(in_place, vec![created[0].clone()]);
+
+    // Importing into a nested subfolder must still queue indexing under the owning root.
+    let nested = notes.join("sub").join("deep");
+    std::fs::create_dir_all(&nested).unwrap();
+    let nested_source = outside.join("nested.md");
+    std::fs::write(&nested_source, "uniquefolderimporttoken").unwrap();
+    let Output::Strings(nested_created) = call(
+        &client,
+        Operation::ImportFiles {
+            root: nested.display().to_string(),
+            paths: vec![nested_source.display().to_string()],
+        },
+    )
+    .await
+    else {
+        panic!("subfolder import must report created files")
+    };
+    assert_eq!(nested_created.len(), 1);
+    let mut found = false;
+    for _ in 0..40 {
+        let Output::Files(files) = call(&client, Operation::ListFiles).await else {
+            panic!("list_files must return files")
+        };
+        if files.iter().any(|file| file.path == nested_created[0]) {
+            found = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(found, "a file imported into a subfolder must be indexed under its owning root");
+
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn importing_files_refuses_folders_and_unregistered_destinations() {
+    let (dir, client, server) = start().await;
+    let notes = dir.path().join("notes");
+    std::fs::create_dir(&notes).unwrap();
+    call(&client, Operation::AddRoot { path: notes.display().to_string() }).await;
+    let source = dir.path().join("source.txt");
+    std::fs::write(&source, b"text").unwrap();
+    let stray = dir.path().join("elsewhere");
+    std::fs::create_dir(&stray).unwrap();
+
+    let outside = client
+        .call(
+            Operation::ImportFiles { root: stray.display().to_string(), paths: vec![source.display().to_string()] },
+            Duration::from_secs(20),
+        )
+        .await;
+    assert!(outside.is_err(), "a folder outside the library must be refused");
+
+    let directory = client
+        .call(
+            Operation::ImportFiles { root: notes.display().to_string(), paths: vec![stray.display().to_string()] },
+            Duration::from_secs(20),
+        )
+        .await;
+    assert!(directory.is_err(), "only files can be imported");
+
+    let empty = client
+        .call(Operation::ImportFiles { root: notes.display().to_string(), paths: vec![] }, Duration::from_secs(20))
+        .await;
+    assert!(empty.is_err(), "an empty selection must be refused");
+
+    let converted = notes.join(".sag-converted");
+    std::fs::create_dir(&converted).unwrap();
+    let derived = converted.join("report.pdf.md");
+    std::fs::write(&derived, b"# derived").unwrap();
+    let derived_import = client
+        .call(
+            Operation::ImportFiles { root: notes.display().to_string(), paths: vec![derived.display().to_string()] },
+            Duration::from_secs(20),
+        )
+        .await;
+    assert!(derived_import.is_err(), "files inside .sag-converted must be refused");
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn web_clients_cannot_configure_or_test_local_mineru_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = super::Service::open(dir.path().to_path_buf()).unwrap();
+    let web_sink = super::EventSink {
+        owner: "web:session-1".into(),
+        request_id: Some("req-1".into()),
+        cancel: tokio_util::sync::CancellationToken::new(),
+        bus: service.events.clone(),
+    };
+    let mut settings = service.store.settings().unwrap();
+    settings.mineru.provider = sag_protocol::mineru::MineruProvider::Local;
+    settings.mineru.local_command = "cmd".into();
+    let Err(save_err) = service
+        .handle(
+            Operation::SaveSettings {
+                settings: settings.clone(),
+                answer_key: String::new(),
+                jev_key: String::new(),
+                mineru_key: String::new(),
+                mcp_credentials: None,
+            },
+            &web_sink,
+        )
+        .await
+    else {
+        panic!("web client must not configure local MinerU")
+    };
+    assert!(save_err.contains("主机"), "{save_err}");
+
+    let Err(test_err) = service
+        .handle(
+            Operation::TestMineru {
+                config: settings.mineru,
+                key: String::new(),
+                model_proxy: None,
+            },
+            &web_sink,
+        )
+        .await
+    else {
+        panic!("web client must not test local MinerU")
+    };
+    assert!(test_err.contains("主机"), "{test_err}");
+}
+
+#[test]
+fn preview_document_keeps_unindexed_files_out_of_library() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("library");
+    std::fs::create_dir(&root).unwrap();
+    let store = crate::store::Store::open(&dir.path().join("sag.sqlite")).unwrap();
+    store.add_root(&root).unwrap();
+    let sheet = root.join("orders.csv");
+    let source = "item,count\napples,12\n";
+    std::fs::write(&sheet, source).unwrap();
+    let body = store.preview_document(&sheet, || false).unwrap();
+    assert!(body.contains("apples") && body.contains("12"));
+    assert!(store.files().unwrap().is_empty());
+    assert_eq!(std::fs::read_to_string(&sheet).unwrap(), source);
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+    let outside = dir.path().join("private.csv");
+    std::fs::write(&outside, source).unwrap();
+    assert!(store.preview_document(&outside, || false).is_err());
+    assert!(store.preview_document(&sheet, || true).is_err());
+}
+
+#[test]
+fn web_drafts_use_stored_headers_and_desktop_drafts_are_validated() {
+    let mut settings = sag_protocol::types::Settings::default();
+    let mut stored = std::collections::BTreeMap::new();
+    stored.insert("x-opencode-session".to_string(), "sag-wiki".to_string());
+    settings.answer.headers = Some(stored.clone());
+
+    let mut web = settings.answer.clone();
+    let mut hostile = std::collections::BTreeMap::new();
+    hostile.insert("host".to_string(), "example.com".to_string());
+    web.headers = Some(hostile);
+    super::draft_model_headers("answer", &mut web, &settings, true).unwrap();
+    assert_eq!(web.headers, Some(stored));
+
+    let mut desktop = settings.answer.clone();
+    let mut hostile = std::collections::BTreeMap::new();
+    hostile.insert("host".to_string(), "example.com".to_string());
+    desktop.headers = Some(hostile);
+    assert!(super::draft_model_headers("answer", &mut desktop, &settings, false).is_err());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn web_clients_neither_read_nor_change_model_headers() {
+    let dir = tempfile::tempdir().unwrap();
+    let service = super::Service::open(dir.path().to_path_buf()).unwrap();
+    let mut headers = std::collections::BTreeMap::new();
+    headers.insert("x-opencode-session".to_string(), "sag-wiki".to_string());
+    let mut settings = service.store.settings().unwrap();
+    settings.answer.headers = Some(headers.clone());
+    service.store.save_settings(&settings).unwrap();
+
+    let web_sink = super::EventSink {
+        owner: "web:session-2".into(),
+        request_id: Some("req-2".into()),
+        cancel: tokio_util::sync::CancellationToken::new(),
+        bus: service.events.clone(),
+    };
+    let Ok(Output::Settings(visible)) = service.handle(Operation::GetSettings, &web_sink).await else {
+        panic!("expected settings")
+    };
+    assert_eq!(visible.answer.headers, None);
+
+    let mut edit = visible;
+    let mut changed = std::collections::BTreeMap::new();
+    changed.insert("x-title".to_string(), "web".to_string());
+    edit.answer.headers = Some(changed);
+    let result = service
+        .handle(
+            Operation::SaveSettings {
+                settings: edit,
+                answer_key: String::new(),
+                jev_key: String::new(),
+                mineru_key: String::new(),
+                mcp_credentials: None,
+            },
+            &web_sink,
+        )
+        .await;
+    assert!(result.is_ok());
+    assert_eq!(service.store.settings().unwrap().answer.headers, Some(headers));
+}
