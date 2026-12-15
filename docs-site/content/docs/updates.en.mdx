@@ -7,11 +7,14 @@ description: "Major features and improvements by version."
 
 Major changes by version. See the feature guides for instructions and the [Installation page](/en/docs/installation) for downloads.
 
-<span data-docs-changelog-sha="dcb5c10f7560afa21373cf0b258f8df7c5278ebeeaa42492448123369de2455b" aria-hidden="true" />
+<span data-docs-changelog-sha="12ad4f646eb9208ff4e9d530cfab1d459fd43596843ac34617c4c1d17af59642" aria-hidden="true" />
 
 ## 1.0.2
 
-- **Live deep-search progress**: shows the current round, candidate count, completed batches, retry notices and elapsed time while searching. Backend heartbeats appear when the model is slow, so you can confirm the request is still active and stop it at any time.
+- Move individual files to the system trash on desktop. Sign in with a web access code to delete files, empty folders or remove entire folders in the Web workspace. API keys require a separate deletion grant. ([#251](https://github.com/Zleap-AI/SAG-Wiki/issues/251))
+- Manage web access codes on the host only. Anonymous visitors can no longer change settings or manage API keys.
+- Deep search now shows the current step and elapsed time on two lines in the main window, with round and batch progress when applicable. ([#247](https://github.com/Zleap-AI/SAG-Wiki/issues/247))
+- Open indexed Markdown conversions directly from image previews. Fixed the alignment of the MinerU recognition switches. ([#254](https://github.com/Zleap-AI/SAG-Wiki/issues/254))
 - **Deep search** now uses the selected scope for query expansion and candidate ranking. It reuses statistics for narrow searches and keeps changes in unrelated folders from affecting those calculations. ([#249](https://github.com/Zleap-AI/SAG-Wiki/issues/249) · [#250](https://github.com/Zleap-AI/SAG-Wiki/issues/250))
 - Fixed a DeepSeek HTTP 400 error caused by missing reasoning after a search or document read.
 - Q&A now detects repeated reasoning across models. On supported services, SAG Wiki keeps the search results and retries once with thinking off.

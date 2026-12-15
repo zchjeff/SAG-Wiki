@@ -46,9 +46,13 @@ On desktop, right-click an empty area of the **Indexed files** overview to choos
 On desktop, right-click a folder and choose **New folder**, or right-click an empty area inside a folder and choose **New folder**, then enter a name. Names cannot contain path separators or reserved characters such as `/`, `\`, and `:`, and cannot start with a dot. If a folder or file with that name already exists, the app asks you to change the name. After creation, you stay on the current page and the sidebar expands the parent folder to show the new one. In the web app, use **Create folder** in the folder toolbar.
 ## Remove and restore files
 
+**Desktop** · Right-click a file and select **Move to Trash** to remove the original and its index. **Empty folder** moves all files and subfolders to the system Trash and keeps the folder. To move the folder itself, choose **Remove** and confirm deletion of its files.
+
+**Web** · Sign in with the web access code. In a folder created in the web workspace, right-click a file and choose **Delete original file**. For folders, **Empty folder** keeps the directory for the next upload, while **Delete folder** removes the directory too. Both include all subfolders and files. Confirming **Delete permanently** bypasses the Trash. You can upload a new file under the same name.
+
 On desktop or in the Ubuntu web app, right-click an indexed file and select **Remove from knowledge base**. In the web app, select **Confirm removal**. This removes the file’s index and keeps the original where it is. The file stays excluded from search after restarts and index rebuilds. If the current web search included the file, removing it clears those results and keeps the search text.
 
-To make the file searchable again, open **Settings → File settings → Removed files** in the web app and select **Restore file** beside the file. On desktop, open **Removed files and folders**. Wait for indexing to finish before searching for the file. For terminal commands, see [CLI commands](/en/docs/cli#commands).
+To make the file searchable again, sign in with the web access code and open **Settings → File settings → Removed files** and select **Restore file** beside the file. On desktop, open **Removed files and folders**. Wait for indexing to finish before searching for the file. For terminal commands, see [CLI commands](/en/docs/cli#commands).
 
 ## Create a document
 
